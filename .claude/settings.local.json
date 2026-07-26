@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Read(//tmp/**)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5183/)",
+      "Bash(tasklist //FI \"IMAGENAME eq node.exe\")",
+      "Bash(wmic process *)",
+      "mcp__Claude_Preview__preview_start",
+      "PowerShell(npx tsc --noEmit)",
+      "PowerShell(Remove-Item \"C:\\\\Users\\\\rickm\\\\Desktop\\\\fittracker\\\\src\\\\hooks\\\\useIOSKeyboardFix.ts\" -Confirm:$false)",
+      "Bash(node \"C:\\\\Users\\\\rickm\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-rickm-Desktop-fittracker\\\\509c0f19-70e5-469c-9261-8bd5137dddfe\\\\scratchpad\\\\gen-icons.mjs\" \"C:\\\\Users\\\\rickm\\\\Desktop\\\\fittracker\\\\public\")",
+      "PowerShell(Get-ChildItem -Recurse src | Where-Object { -not $_.PSIsContainer } | ForEach-Object { $_.FullName.Replace\\(\"$PWD\\\\\", ''\\) })",
+      "PowerShell(Get-ChildItem src\\\\context\\\\i18n.ts, src\\\\types\\\\index.ts, src\\\\services\\\\auth.ts, src\\\\services\\\\supabase.ts, src\\\\services\\\\storage.ts, src\\\\utils\\\\crypto.ts, src\\\\utils\\\\constants.ts, src\\\\utils\\\\format.ts, src\\\\store\\\\toastStore.ts, src\\\\hooks\\\\useTheme.ts, src\\\\hooks\\\\useTranslation.ts, src\\\\components\\\\ui\\\\Primitives.tsx, src\\\\components\\\\ui\\\\Overlays.tsx, src\\\\components\\\\ui\\\\PageHeader.tsx, src\\\\components\\\\ui\\\\BottomDock.tsx | Select-Object Name, @{N='KB';E={[math]::Round\\($_.Length/1KB,1\\)}})",
+      "PowerShell($keys = Select-String -Path src\\\\context\\\\i18n.ts -Pattern \"'\\([a-zA-Z]+\\)\\\\.\" | ForEach-Object { $_.Matches[0].Groups[1].Value }; $keys | Group-Object | Sort-Object Count -Descending | Select-Object Name, Count)",
+      "PowerShell(npm test 2>$null)",
+      "PowerShell(\\(Get-Content src\\\\types\\\\parks.ts -TotalCount 5\\) -join \"`n\"; '---'; \\(Get-Content src\\\\services\\\\parks\\\\seedSql.ts | Select-Object -Skip 150 -First 5\\) -join \"`n\")",
+      "PowerShell(npm install 2>$null)",
+      "PowerShell(npm run build 2>$null)",
+      "PowerShell(npm run build)",
+      "PowerShell(npm run build 2>$null | Select-Object -Last 20; \"EXIT=$LASTEXITCODE\")",
+      "PowerShell(npx tsc -b 2>$null; \"TSC=$LASTEXITCODE\"; npm test 2>$null | Select-Object -Last 4)",
+      "Bash(grep -iE \"^\\(volley|tennis|basket|ski|skate|swim|climb|racket|table-tennis|dumbbell|bike|waves|mountain|trophy|target|goal|footprints|person-standing|grip|sailboat|tent|snowflake|flame|zap|anchor|circle-dot|activity\\)\\\\.js$\")",
+      "PowerShell(npm run build 2>$null | Select-Object -Last 14; \"EXIT=$LASTEXITCODE\")",
+      "PowerShell(npm test 2>$null | Select-Object -Last 5; npm run build 2>$null | Select-Object -Last 4; \"BUILD_EXIT=$LASTEXITCODE\")"
+    ]
+  }
+}

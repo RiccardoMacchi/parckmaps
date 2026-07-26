@@ -1,0 +1,259 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Feel da app nativa: niente rimbalzo/overscroll della pagina
+   (pull-to-refresh e "gomma" ai bordi disattivati). */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body {
+  @apply bg-slate-50 text-ink antialiased dark:bg-ink dark:text-slate-100;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Shell dell'app: occupa esattamente il viewport; lo scroll avviene solo
+   nel <main>, così topbar e nav restano inchiodate come in un'app nativa.
+   È il contesto di posizionamento di bottom nav e dock (absolute, non
+   fixed: su iOS gli elementi fixed restano fuori posto dopo la tastiera).
+   --app-height arriva dal visualViewport (vedi utils/viewportFix.ts):
+   su iOS 100dvh resta "incastrato" al valore ridotto dopo la tastiera. */
+.app-shell {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
+}
+
+/* Touch: rimuove il ritardo di 300ms e migliora i tap su mobile */
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+/* Evita lo zoom automatico di iOS sul focus dei campi (font < 16px) */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea,
+  .input {
+    font-size: 16px;
+  }
+}
+
+/* Nasconde le frecce dei campi numerici: rubano larghezza e su mobile
+   creano una UX sporca. Restano modificabili da tastiera/touch. */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Scroll orizzontale senza barra visibile (barra filtri sport sulla mappa). */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-300 dark:bg-ink-700;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Focus visibile per accessibilità */
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Stampa / Esporta PDF: nasconde la chrome dell'app */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  main {
+    overflow: visible !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
+
+/* Grafico macro compatto in Dashboard: il raggio del pie (84px) supera
+   l'altezza di default del container, tagliando il cerchio sopra/sotto. */
+.dashboard-macro-chart .recharts-responsive-container {
+  height: 180px !important;
+}
+.dashboard-macro-chart .recharts-wrapper {
+  max-height: none !important;
+}
+
+/* ------------------------- Mappa parchi --------------------------- */
+/* La mappa vive dentro una card: niente z-index sopra modali/dock. */
+.maplibregl-map {
+  z-index: 0;
+  font: inherit;
+  background: theme('colors.slate.100');
+}
+.dark .maplibregl-map {
+  background: #1e293b;
+}
+/* Vista globo: sfondo "spazio" dietro la sfera, stile Google Earth. */
+.maplibregl-map.park-map--space {
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #16294d 0%,
+    #0b1630 45%,
+    #020617 78%,
+    #000208 100%
+  );
+}
+.dark .maplibregl-ctrl-attrib {
+  background: rgba(15, 23, 42, 0.8);
+  color: #94a3b8;
+}
+.dark .maplibregl-ctrl-attrib a {
+  color: #cbd5e1;
+}
+.dark .maplibregl-ctrl-group {
+  background: #1e293b;
+  box-shadow: 0 0 0 1px #334155;
+}
+.dark .maplibregl-ctrl-group button + button {
+  border-top-color: #334155;
+}
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1);
+}
+
+.park-marker,
+.park-cluster {
+  cursor: pointer;
+}
+.park-marker {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--marker-color, #64748b);
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
+}
+/* L'icona dello sport è contro-ruotata per apparire dritta nel pin. */
+.park-marker__icon {
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+  color: #fff;
+}
+.park-marker__icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+/* Preferito: anello ambra attorno al pin (il colore resta quello dello sport). */
+.park-marker--favorite {
+  box-shadow:
+    0 0 0 3px #f59e0b,
+    0 2px 6px rgb(15 23 42 / 0.4);
+}
+/* Non verificato: pin leggermente smorzato rispetto ai luoghi confermati. */
+.park-marker:not(.park-marker--verified):not(.park-marker--draft) {
+  opacity: 0.9;
+}
+.park-marker--draft {
+  background: #22c55e;
+  opacity: 1;
+}
+.park-cluster {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  border: 3px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.35);
+}
+.park-user-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 4px rgb(37 99 235 / 0.25),
+    0 1px 4px rgb(15 23 42 / 0.4);
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-card dark:border-ink-800 dark:bg-ink-800/60 dark:shadow-card-dark;
+  }
+  /* Pannelli flottanti (dropdown, dock): sfondo pieno e più scuro in dark
+     mode, per staccarsi nettamente dai contenuti sottostanti. */
+  .card-elevated {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-card dark:border-ink-700 dark:bg-ink-900 dark:shadow-card-dark;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-ink-700 dark:bg-ink-800 dark:text-slate-100;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400;
+  }
+}
