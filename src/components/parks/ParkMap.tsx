@@ -4,6 +4,7 @@ import React, {
   useImperativeHandle,
   useRef,
 } from 'react';
+import { createPortal } from 'react-dom';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   createMapProvider,
@@ -33,6 +34,9 @@ interface ParkMapProps {
   markers: MapMarkerData[];
   userPosition?: { latitude: number; longitude: number; accuracyM?: number } | null;
   draftPosition?: { latitude: number; longitude: number } | null;
+  // Card ancorata sopra un pin: il contenuto React è portato nel popup.
+  popup?: { latitude: number; longitude: number; content: React.ReactNode } | null;
+  onPopupClose?: () => void;
   onViewportChange?: (viewport: MapViewport) => void;
   onMarkerClick?: (id: string) => void;
   onMapClick?: (lat: number, lng: number) => void;
@@ -48,6 +52,8 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
       markers,
       userPosition,
       draftPosition,
+      popup,
+      onPopupClose,
       onViewportChange,
       onMarkerClick,
       onMapClick,
@@ -57,14 +63,20 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const providerRef = useRef<MapProvider | null>(null);
+    // Elemento stabile in cui React porta il contenuto del popup: MapLibre
+    // lo sposta dentro la bolla, il portal ne mantiene vivo il contenuto.
+    const popupElRef = useRef<HTMLDivElement | null>(null);
+    if (!popupElRef.current) popupElRef.current = document.createElement('div');
 
     // Callback in ref: gli event listener del provider restano stabili.
     const viewportCb = useRef(onViewportChange);
     const markerCb = useRef(onMarkerClick);
     const mapClickCb = useRef(onMapClick);
+    const popupCloseCb = useRef(onPopupClose);
     viewportCb.current = onViewportChange;
     markerCb.current = onMarkerClick;
     mapClickCb.current = onMapClick;
+    popupCloseCb.current = onPopupClose;
 
     useEffect(() => {
       if (!containerRef.current) return;
@@ -80,12 +92,14 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
       const offViewport = provider.onViewportChange((v) => viewportCb.current?.(v));
       const offMarker = provider.onMarkerClick((id) => markerCb.current?.(id));
       const offMap = provider.onMapClick((lat, lng) => mapClickCb.current?.(lat, lng));
+      const offPopup = provider.onPopupClose(() => popupCloseCb.current?.());
       // Primo report del viewport per innescare il fetch iniziale.
       viewportCb.current?.(provider.getViewport());
       return () => {
         offViewport();
         offMarker();
         offMap();
+        offPopup();
         provider.destroy();
         providerRef.current = null;
       };
@@ -121,12 +135,34 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
       }
     }, [draftPosition]);
 
+    // Apertura/chiusura/spostamento del popup in base alla prop.
+    useEffect(() => {
+      const provider = providerRef.current;
+      if (!provider) return;
+      if (popup) {
+        provider.setPopup({
+          lat: popup.latitude,
+          lng: popup.longitude,
+          element: popupElRef.current as HTMLElement,
+        });
+      } else {
+        provider.setPopup(null);
+      }
+    }, [popup]);
+
     useImperativeHandle(ref, () => ({
       setCenter: (lat, lng, zoom) => providerRef.current?.setCenter(lat, lng, zoom),
       getViewport: () => providerRef.current?.getViewport() ?? null,
     }));
 
-    return <div ref={containerRef} className={cn('h-full w-full', className)} />;
+    return (
+      <>
+        <div ref={containerRef} className={cn('h-full w-full', className)} />
+        {popup && popupElRef.current
+          ? createPortal(popup.content, popupElRef.current)
+          : null}
+      </>
+    );
   }
 );
 

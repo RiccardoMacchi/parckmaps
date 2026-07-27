@@ -30,6 +30,7 @@ import {
   ParkFiltersSheet,
 } from '@/components/parks/ParkFiltersSheet';
 import { AddParkWizard } from '@/components/parks/AddParkWizard';
+import { ParkPopupCard } from '@/components/parks/ParkPopupCard';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUIStore } from '@/store/uiStore';
 import { useParkStore } from '@/store/parkStore';
@@ -200,6 +201,7 @@ export const ParksPage: React.FC = () => {
   const [locating, setLocating] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Le query girano solo con il backend configurato: senza Supabase la
   // mappa resta comunque navigabile (il mappamondo è il fulcro dell'app).
@@ -319,6 +321,13 @@ export const ParksPage: React.FC = () => {
     if (requireAuth()) setWizardOpen(true);
   };
 
+  // Luogo selezionato = card ancorata al pin. Se esce dai risultati (filtri
+  // o pan) la selezione decade e la card si chiude da sola.
+  const selectedPark = useMemo(
+    () => mapParks.find((p) => p.id === selectedId) ?? null,
+    [mapParks, selectedId]
+  );
+
   const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
   const loadError = bboxQuery.isError || (viewMode === 'list' && nearbyQuery.isError);
   const errorMessage = (bboxQuery.error ?? nearbyQuery.error)?.message ?? '';
@@ -378,7 +387,25 @@ export const ParksPage: React.FC = () => {
         markers={markers}
         userPosition={userPosition}
         onViewportChange={onViewportChange}
-        onMarkerClick={(id) => navigate(`/parks/${id}`)}
+        onMarkerClick={(id) => setSelectedId(id)}
+        popup={
+          selectedPark
+            ? {
+                latitude: selectedPark.latitude,
+                longitude: selectedPark.longitude,
+                content: (
+                  <ParkPopupCard
+                    park={selectedPark}
+                    favorite={favoriteSet.has(selectedPark.id)}
+                    onToggleFavorite={onToggleFavorite}
+                    onOpenDetail={() => navigate(`/parks/${selectedPark.id}`)}
+                    onClose={() => setSelectedId(null)}
+                  />
+                ),
+              }
+            : null
+        }
+        onPopupClose={() => setSelectedId(null)}
       />
 
       {topOverlay}

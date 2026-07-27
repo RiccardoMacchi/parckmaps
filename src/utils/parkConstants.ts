@@ -15,8 +15,6 @@ import {
   Trophy,
   type LucideIcon,
 } from 'lucide-react';
-import indoorPlaceholder from '@/placeholders/indoor.jpg';
-import outdoorPlaceholder from '@/placeholders/outdoor.jpg';
 import type { TranslationKey } from '@/context/i18n';
 import type {
   EquipmentType,
@@ -156,15 +154,6 @@ export const VERIFICATION_COLOR: Record<ParkVerificationStatus, string> = {
   rejected: '#EF4444',
   archived: '#64748B',
 };
-
-// Immagine illustrativa per i parchi senza foto: indoor (palestra) o
-// outdoor (parco calistenico), in base alla categoria del luogo importato.
-export const parkPlaceholderImage = (park: {
-  externalTags?: Record<string, string>;
-}): string =>
-  /fitness_center|gym/i.test(park.externalTags?.category ?? '')
-    ? indoorPlaceholder
-    : outdoorPlaceholder;
 
 // Centro mappa di default (configurabile via env), fallback: Milano.
 export const DEFAULT_MAP_CENTER = {

@@ -230,6 +230,23 @@ h4,
   border: 3px solid rgb(255 255 255 / 0.85);
   box-shadow: 0 2px 8px rgb(15 23 42 / 0.35);
 }
+/* Card ancorata sopra il pin (MapLibre Popup) in stile "scheda". */
+.park-popup .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgb(2 6 23 / 0.35);
+}
+.park-popup .maplibregl-popup-tip {
+  border-top-color: #fff;
+}
+.dark .park-popup .maplibregl-popup-content {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+.dark .park-popup .maplibregl-popup-tip {
+  border-top-color: #1e293b;
+}
 .park-user-dot {
   width: 16px;
   height: 16px;

@@ -2,6 +2,7 @@ import {
   Map as MapLibreMap,
   Marker,
   NavigationControl,
+  Popup,
   type GeoJSONSource,
   type MapMouseEvent,
   type StyleSpecification,
@@ -60,6 +61,10 @@ export interface MapProvider {
   onViewportChange(cb: (viewport: MapViewport) => void): () => void;
   onMarkerClick(cb: (id: string) => void): () => void;
   onMapClick(cb: (lat: number, lng: number) => void): () => void;
+  // Popup ancorato a un punto (card sopra il pin). L'elemento è fornito
+  // dalla UI (React vi porta dentro il proprio contenuto). null = chiudi.
+  setPopup(data: { lat: number; lng: number; element: HTMLElement } | null): void;
+  onPopupClose(cb: () => void): () => void;
   invalidateSize(): void;
 }
 
@@ -161,6 +166,9 @@ export class MapLibreMapProvider implements MapProvider {
   private clusterMarkers: Marker[] = [];
   private userMarker: Marker | null = null;
   private draftMarker: Marker | null = null;
+  private popup: Popup | null = null;
+  private popupCloseCbs = new Set<() => void>();
+  private suppressPopupClose = false;
   private accuracy: { lat: number; lng: number; radiusM: number } | null = null;
   private styleReady = false;
   private introActive = false;
@@ -299,6 +307,11 @@ export class MapLibreMapProvider implements MapProvider {
     this.introViewport = null;
     this.clusterMarkers.forEach((m) => m.remove());
     this.clusterMarkers = [];
+    this.suppressPopupClose = true;
+    this.popup?.remove();
+    this.popup = null;
+    this.suppressPopupClose = false;
+    this.popupCloseCbs.clear();
     this.userMarker?.remove();
     this.userMarker = null;
     this.draftMarker?.remove();
@@ -444,6 +457,39 @@ export class MapLibreMapProvider implements MapProvider {
   clearDraftMarker(): void {
     this.draftMarker?.remove();
     this.draftMarker = null;
+  }
+
+  setPopup(data: { lat: number; lng: number; element: HTMLElement } | null): void {
+    if (!this.map) return;
+    // Rimozione dell'eventuale popup precedente senza notificare la close
+    // (è un cambio pilotato dalla UI, non una chiusura dell'utente).
+    if (this.popup) {
+      this.suppressPopupClose = true;
+      this.popup.remove();
+      this.suppressPopupClose = false;
+      this.popup = null;
+    }
+    if (!data) return;
+    const popup = new Popup({
+      closeButton: false,
+      closeOnClick: true,
+      anchor: 'bottom',
+      offset: 34,
+      maxWidth: '280px',
+      className: 'park-popup',
+    });
+    popup.on('close', () => {
+      this.popup = null;
+      // Solo la chiusura "vera" (tap sulla mappa) notifica la UI.
+      if (!this.suppressPopupClose) this.popupCloseCbs.forEach((cb) => cb());
+    });
+    popup.setLngLat([data.lng, data.lat]).setDOMContent(data.element).addTo(this.map);
+    this.popup = popup;
+  }
+
+  onPopupClose(cb: () => void): () => void {
+    this.popupCloseCbs.add(cb);
+    return () => this.popupCloseCbs.delete(cb);
   }
 
   setCenter(lat: number, lng: number, zoom?: number): void {

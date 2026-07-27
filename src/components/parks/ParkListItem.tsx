@@ -2,10 +2,10 @@ import React from 'react';
 import { Heart, Lock, Users } from 'lucide-react';
 import { Card } from '@/components/ui/Primitives';
 import { EquipmentChips, SportChips, VerificationBadge } from './ParkBadges';
+import { PlaceholderImage } from './PlaceholderImage';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUIStore } from '@/store/uiStore';
 import { formatDistance } from '@/utils/geo';
-import { parkPlaceholderImage } from '@/utils/parkConstants';
 import { cn } from '@/utils/cn';
 import type { Park } from '@/types/parks';
 
@@ -27,12 +27,9 @@ export const ParkListItem: React.FC<{
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && onOpen(park.id)}
     >
-      {/* Miniatura illustrativa: parco o palestra, in base alla categoria. */}
-      <img
-        src={parkPlaceholderImage(park)}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
+      {/* Miniatura illustrativa in base allo sport principale. */}
+      <PlaceholderImage
+        sportTypes={park.sportTypes}
         className="h-11 w-11 shrink-0 rounded-xl object-cover"
       />
       <div className="min-w-0 flex-1">

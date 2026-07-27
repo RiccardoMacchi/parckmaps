@@ -36,11 +36,12 @@ import {
 import {
   ACCESS_KEY,
   PARK_SOURCE_KEY,
-  parkPlaceholderImage,
   SURFACE_KEY,
   VISIBILITY_KEY,
 } from '@/utils/parkConstants';
+import { PlaceholderImage } from '@/components/parks/PlaceholderImage';
 import { formatDistance, haversineM } from '@/utils/geo';
+import { openDirections } from '@/utils/directions';
 import { primarySport, sportMarkerColor, sportMarkerIcon } from '@/utils/sportMarker';
 import { cn } from '@/utils/cn';
 
@@ -134,21 +135,7 @@ export const ParkDetailPage: React.FC = () => {
   const fmtDate = (iso?: string) =>
     iso ? format(new Date(iso), 'd MMM yyyy', { locale: dateLocale }) : undefined;
 
-  // Navigazione con l'app mappe del dispositivo (Apple/Android),
-  // altrimenti indicazioni OpenStreetMap sul web.
-  const openNavigation = () => {
-    const { latitude, longitude } = park;
-    const ua = navigator.userAgent;
-    let url: string;
-    if (/iphone|ipad|ipod/i.test(ua)) {
-      url = `https://maps.apple.com/?daddr=${latitude},${longitude}`;
-    } else if (/android/i.test(ua)) {
-      url = `geo:${latitude},${longitude}?q=${latitude},${longitude}(${encodeURIComponent(park.name)})`;
-    } else {
-      url = `https://www.openstreetmap.org/directions?to=${latitude}%2C${longitude}`;
-    }
-    window.open(url, '_blank', 'noopener');
-  };
+  const openNavigation = () => openDirections(park);
 
   const onUploadPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -292,8 +279,8 @@ export const ParkDetailPage: React.FC = () => {
             </div>
             {photos.length === 0 && (
               <div className="overflow-hidden rounded-xl">
-                <img
-                  src={parkPlaceholderImage(park)}
+                <PlaceholderImage
+                  sportTypes={park.sportTypes}
                   alt={park.name}
                   className="aspect-[16/9] w-full object-cover"
                 />
