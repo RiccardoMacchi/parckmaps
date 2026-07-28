@@ -1,8 +1,4 @@
-import type {
-  EquipmentType,
-  ParkAccessType,
-  ParkSurfaceType,
-} from '@/types/parks';
+import type { ParkAccessType, ParkSurfaceType } from '@/types/parks';
 
 // =====================================================================
 // Normalizzazione degli elementi Overpass/OSM nel modello interno.
@@ -45,54 +41,6 @@ export interface ImportedParkRow {
 
 export interface ImportedPark {
   row: ImportedParkRow;
-  equipment: EquipmentType[];
-}
-
-// Mapping fitness_station=* / fitness_station:*=yes → enum interno.
-const OSM_EQUIPMENT: Record<string, EquipmentType> = {
-  horizontal_bar: 'pull_up_bar',
-  'pull-up': 'pull_up_bar',
-  pullup: 'pull_up_bar',
-  high_bar: 'pull_up_bar',
-  parallel_bars: 'parallel_bars',
-  low_horizontal_bar: 'low_bar',
-  horizontal_ladder: 'monkey_bars',
-  monkey_bars: 'monkey_bars',
-  rings: 'rings',
-  wall_bars: 'wall_bars',
-  slant_board: 'ab_bench',
-  'sit-up': 'ab_bench',
-  situp: 'ab_bench',
-  abdominal: 'ab_bench',
-  dip_bar: 'dip_station',
-  dip_bars: 'dip_station',
-  'push-up': 'push_up_bars',
-  pushup: 'push_up_bars',
-  push_up_bars: 'push_up_bars',
-  pole: 'human_flag_pole',
-  climbing_pole: 'human_flag_pole',
-  squat: 'squat_station',
-  box: 'other',
-  beam: 'other',
-  ladder: 'other',
-  stretch_bars: 'other',
-};
-
-// Estrae gli attrezzi dai tag OSM (`fitness_station=a;b` e
-// `fitness_station:xxx=yes`), deduplicati e nell'ordine di scoperta.
-export function equipmentFromTags(tags: Record<string, string>): EquipmentType[] {
-  const found = new Set<EquipmentType>();
-  const add = (raw: string) => {
-    const mapped = OSM_EQUIPMENT[raw.trim().toLowerCase()];
-    if (mapped) found.add(mapped);
-  };
-  (tags.fitness_station ?? '').split(';').filter(Boolean).forEach(add);
-  for (const [key, value] of Object.entries(tags)) {
-    if (key.startsWith('fitness_station:') && value === 'yes') {
-      add(key.slice('fitness_station:'.length));
-    }
-  }
-  return [...found];
 }
 
 export function surfaceFromTags(tags: Record<string, string>): ParkSurfaceType {
@@ -174,7 +122,6 @@ export function normalizeOverpassElement(
       opening_hours: tags.opening_hours,
       last_synced_at: syncedAt,
     },
-    equipment: equipmentFromTags(tags),
   };
 }
 

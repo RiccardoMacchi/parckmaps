@@ -1,7 +1,7 @@
 import React from 'react';
 import { Heart, Lock, Users } from 'lucide-react';
 import { Card } from '@/components/ui/Primitives';
-import { EquipmentChips, SportChips, VerificationBadge } from './ParkBadges';
+import { SportChips, VerificationBadge } from './ParkBadges';
 import { PlaceholderImage } from './PlaceholderImage';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUIStore } from '@/store/uiStore';
@@ -65,8 +65,7 @@ export const ParkListItem: React.FC<{
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <VerificationBadge status={park.verificationStatus} />
-          <SportChips sports={park.sportTypes} max={2} />
-          <EquipmentChips equipment={park.equipmentTypes} max={2} />
+          <SportChips sports={park.sportTypes} max={3} />
         </div>
       </div>
     </Card>

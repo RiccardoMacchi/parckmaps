@@ -1,10 +1,8 @@
 import { supabase } from '@/services/supabase';
 import type {
   BBox,
-  EquipmentType,
   Park,
   ParkDraft,
-  ParkEquipmentSuggestion,
   ParkFilters,
   ParkPhoto,
   ParkReportReason,
@@ -63,15 +61,10 @@ interface ParkRow {
 
 interface SearchResultRow {
   park: ParkRow;
-  equipment_types: EquipmentType[] | null;
   distance_m: number | null;
 }
 
-function mapPark(
-  row: ParkRow,
-  equipment: EquipmentType[] = [],
-  distanceM?: number | null
-): Park {
+function mapPark(row: ParkRow, distanceM?: number | null): Park {
   return {
     id: row.id,
     name: row.name,
@@ -99,7 +92,6 @@ function mapPark(
     updatedAt: row.updated_at,
     lastVerifiedAt: row.last_verified_at ?? undefined,
     lastSyncedAt: row.last_synced_at ?? undefined,
-    equipmentTypes: equipment,
     distanceM: distanceM ?? undefined,
   };
 }
@@ -118,7 +110,6 @@ function client() {
 
 const filterParams = (filters: ParkFilters) => ({
   sport_filter: filters.sports.length > 0 ? filters.sports : null,
-  equipment_filter: filters.equipment.length > 0 ? filters.equipment : null,
   access_filter: filters.accessType ?? null,
   lighting_filter: filters.lighting ?? null,
 });
@@ -142,12 +133,7 @@ export interface ParkRepository {
   uploadPhoto(parkId: string, file: File): Promise<void>;
   createReport(parkId: string, reason: ParkReportReason, details?: string): Promise<void>;
   adminVerifyPark(parkId: string, status: ParkVerificationStatus): Promise<void>;
-  // Attrezzi: proposta utente + moderazione a un click.
   isParkAdmin(): Promise<boolean>;
-  listEquipmentSuggestions(parkId: string): Promise<ParkEquipmentSuggestion[]>;
-  suggestEquipment(parkId: string, equipment: EquipmentType): Promise<void>;
-  reviewEquipmentSuggestion(suggestionId: string, approve: boolean): Promise<void>;
-  adminAddEquipment(parkId: string, equipment: EquipmentType): Promise<void>;
 }
 
 export class SupabaseParkRepository implements ParkRepository {
@@ -166,9 +152,7 @@ export class SupabaseParkRepository implements ParkRepository {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    return (data as SearchResultRow[]).map((r) =>
-      mapPark(r.park, r.equipment_types ?? [], r.distance_m)
-    );
+    return (data as SearchResultRow[]).map((r) => mapPark(r.park, r.distance_m));
   }
 
   async searchNearby(
@@ -187,23 +171,18 @@ export class SupabaseParkRepository implements ParkRepository {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    return (data as SearchResultRow[]).map((r) =>
-      mapPark(r.park, r.equipment_types ?? [], r.distance_m)
-    );
+    return (data as SearchResultRow[]).map((r) => mapPark(r.park, r.distance_m));
   }
 
   async getPark(id: string): Promise<Park | null> {
     const { data, error } = await client()
       .from('parks')
-      .select('*, park_equipment(equipment_type)')
+      .select('*')
       .eq('id', id)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return null;
-    const { park_equipment, ...row } = data as ParkRow & {
-      park_equipment: Array<{ equipment_type: EquipmentType }>;
-    };
-    return mapPark(row, park_equipment?.map((e) => e.equipment_type) ?? []);
+    return mapPark(data as ParkRow);
   }
 
   async createPark(draft: ParkDraft): Promise<Park> {
@@ -234,18 +213,7 @@ export class SupabaseParkRepository implements ParkRepository {
       .select('*')
       .single();
     if (error) throw new Error(error.message);
-    const row = data as ParkRow;
-
-    if (draft.equipment.length > 0) {
-      const { error: eqError } = await db.from('park_equipment').insert(
-        draft.equipment.map((equipmentType) => ({
-          park_id: row.id,
-          equipment_type: equipmentType,
-        }))
-      );
-      if (eqError) throw new Error(eqError.message);
-    }
-    return mapPark(row, draft.equipment);
+    return mapPark(data as ParkRow);
   }
 
   async updatePark(id: string, draft: Partial<ParkDraft>): Promise<void> {
@@ -269,21 +237,6 @@ export class SupabaseParkRepository implements ParkRepository {
     if (Object.keys(patch).length > 0) {
       const { error } = await db.from('parks').update(patch).eq('id', id);
       if (error) throw new Error(error.message);
-    }
-
-    if (draft.equipment !== undefined) {
-      // Sostituzione integrale: set desiderato = stato finale.
-      const { error: delError } = await db.from('park_equipment').delete().eq('park_id', id);
-      if (delError) throw new Error(delError.message);
-      if (draft.equipment.length > 0) {
-        const { error: insError } = await db.from('park_equipment').insert(
-          draft.equipment.map((equipmentType) => ({
-            park_id: id,
-            equipment_type: equipmentType,
-          }))
-        );
-        if (insError) throw new Error(insError.message);
-      }
     }
   }
 
@@ -412,57 +365,6 @@ export class SupabaseParkRepository implements ParkRepository {
     const { data, error } = await client().rpc('is_park_admin');
     if (error) throw new Error(error.message);
     return data === true;
-  }
-
-  async listEquipmentSuggestions(parkId: string): Promise<ParkEquipmentSuggestion[]> {
-    const { data, error } = await client()
-      .from('park_equipment_suggestions')
-      .select('id, park_id, equipment_type, status, suggested_by, created_at')
-      .eq('park_id', parkId)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: true });
-    if (error) throw new Error(error.message);
-    return (
-      data as Array<{
-        id: string;
-        park_id: string;
-        equipment_type: EquipmentType;
-        status: ParkEquipmentSuggestion['status'];
-        suggested_by: string | null;
-        created_at: string;
-      }>
-    ).map((r) => ({
-      id: r.id,
-      parkId: r.park_id,
-      equipmentType: r.equipment_type,
-      status: r.status,
-      suggestedBy: r.suggested_by ?? undefined,
-      createdAt: r.created_at,
-    }));
-  }
-
-  async suggestEquipment(parkId: string, equipment: EquipmentType): Promise<void> {
-    const { error } = await client().rpc('suggest_park_equipment', {
-      target_park_id: parkId,
-      equipment,
-    });
-    if (error) throw new Error(error.message);
-  }
-
-  async reviewEquipmentSuggestion(suggestionId: string, approve: boolean): Promise<void> {
-    const { error } = await client().rpc('admin_review_equipment_suggestion', {
-      suggestion_id: suggestionId,
-      approve,
-    });
-    if (error) throw new Error(error.message);
-  }
-
-  async adminAddEquipment(parkId: string, equipment: EquipmentType): Promise<void> {
-    const { error } = await client().rpc('admin_add_park_equipment', {
-      target_park_id: parkId,
-      equipment,
-    });
-    if (error) throw new Error(error.message);
   }
 }
 

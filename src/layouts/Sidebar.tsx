@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Settings, ChevronLeft, MapPin } from 'lucide-react';
+import { Logo, Wordmark } from '@/components/ui/Logo';
 import { useUIStore } from '@/store/uiStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
@@ -49,14 +50,8 @@ export const Sidebar: React.FC<{ mobileOpen: boolean; onNavigate: () => void }> 
       >
         {/* Logo */}
         <div className="flex h-16 items-center gap-3 px-5">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-accent text-white">
-            <MapPin size={18} />
-          </div>
-          {!collapsed && (
-            <span className="font-display text-lg font-bold tracking-tight">
-              Park<span className="text-brand">Maps</span>
-            </span>
-          )}
+          <Logo size={36} className="rounded-xl" />
+          {!collapsed && <Wordmark className="text-lg" />}
         </div>
 
         {/* Navigazione */}

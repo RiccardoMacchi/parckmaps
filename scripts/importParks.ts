@@ -81,7 +81,7 @@ const OVERPASS_ENDPOINTS = [
 ];
 // La usage policy OSM richiede uno User-Agent identificativo: senza,
 // overpass-api.de risponde 406 Not Acceptable.
-const USER_AGENT = 'FitTracker-parks-import/1.0 (+https://github.com/RiccardoMacchi/fittracker)';
+const USER_AGENT = 'SportLands-places-import/1.0 (+https://github.com/RiccardoMacchi/sportlands)';
 // Aree troppo grandi sovraccaricano Overpass: si spezzano in tile.
 const MAX_TILE_DEG = 2;
 // Pausa di cortesia tra le tile e timeout per mirror che restano appesi.
@@ -544,7 +544,7 @@ async function main(): Promise<void> {
       for (const file of files) console.log(`  - ${file}`);
       console.log(
         'Incollale nel SQL Editor di Supabase UNA ALLA VOLTA, in ordine' +
-          ' (richiede la migrazione 20260713000000_parks.sql già eseguita).'
+          ' (richiede la migrazione 20260728000000_sportlands_init.sql già eseguita).'
       );
     } else {
       writeFileSync(
@@ -553,7 +553,7 @@ async function main(): Promise<void> {
       );
       console.log(
         `Seed scritto in ${options.seedSql}: incollalo nel SQL Editor di Supabase` +
-          ' (richiede la migrazione 20260713000000_parks.sql già eseguita).'
+          ' (richiede la migrazione 20260728000000_sportlands_init.sql già eseguita).'
       );
     }
     if (options.replace) {

@@ -1,11 +1,30 @@
 -- =====================================================================
--- FitTracker · Parchi di calisthenics — schema, RLS, RPC geospaziali.
--- Esegui questo script nel SQL Editor del tuo progetto Supabase
--- (dopo supabase/schema.sql). Idempotente: si può rieseguire.
+-- SportLands · Schema completo dei luoghi sportivi (setup DB da zero).
+--
+-- Esegui UNA VOLTA nel SQL Editor di un progetto Supabase nuovo e vuoto.
+-- Crea tutto: tabelle, colonna sport_types, RLS, RPC geospaziali con
+-- filtro per sport e bucket foto. Idempotente: può essere rieseguito.
+--
+-- Contributi utente previsti: aggiunta di nuovi luoghi (parks), foto
+-- (park_photos, con moderazione) e segnalazioni (park_reports).
+--
+-- Nota: la tabella `impianti_sportivi` (fonte dati esterna da cui importi
+-- i luoghi) NON fa parte di questo schema: creala/popolala a parte e poi
+-- sincronizzala dentro `parks` con lo script di import.
 -- =====================================================================
 
--- PostGIS per indici geografici e calcolo distanze lato server.
+-- Estensioni: PostGIS (geo) e pgcrypto (gen_random_uuid).
 create extension if not exists postgis;
+create extension if not exists pgcrypto;
+
+-- Helper: aggiorna updated_at a ogni UPDATE.
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
 
 -- ------------------------------ parks --------------------------------
 create table if not exists public.parks (
@@ -21,9 +40,19 @@ create table if not exists public.parks (
   description          text check (description is null or char_length(description) <= 2000),
   source               text not null default 'user'
                          check (source in ('user', 'openstreetmap', 'google')),
-  external_source_type text,          -- es. 'node' | 'way' | 'relation' per OSM
-  external_source_id   text,          -- id presso la fonte esterna
-  external_tags        jsonb,         -- tag originali utili (es. tag OSM)
+  external_source_type text,
+  external_source_id   text,
+  external_tags        jsonb,
+  -- Sport praticabili nel luogo: dimensione principale di filtro.
+  sport_types          text[] not null default array['calisthenics']::text[]
+                         check (
+                           cardinality(sport_types) >= 1
+                           and sport_types <@ array[
+                             'calisthenics', 'gym', 'running', 'cycling', 'swimming',
+                             'football', 'basketball', 'tennis', 'climbing', 'yoga',
+                             'hiking', 'other'
+                           ]::text[]
+                         ),
   verification_status  text not null default 'pending'
                          check (verification_status in ('pending', 'verified', 'rejected', 'archived')),
   visibility           text not null default 'public'
@@ -39,20 +68,15 @@ create table if not exists public.parks (
   updated_at           timestamptz not null default now(),
   last_verified_at     timestamptz,
   last_synced_at       timestamptz,
-  -- Colonna geografica generata: sempre coerente con latitude/longitude.
   location             geography(point, 4326) generated always as
                          (st_setsrid(st_makepoint(longitude, latitude), 4326)::geography) stored,
-  -- I parchi importati devono essere pubblici; quelli senza fonte esterna
-  -- devono avere una chiave esterna assente.
   constraint parks_imported_public
     check (source = 'user' or visibility = 'public'),
   constraint parks_external_key_pair
     check ((external_source_type is null) = (external_source_id is null))
 );
 
--- Chiave univoca per le sincronizzazioni: evita duplicati re-importando.
--- Vincolo (non indice parziale) così l'upsert PostgREST può usare
--- ON CONFLICT; i parchi utente hanno chiave esterna NULL (NULLs distinti).
+-- Chiave univoca per import idempotente (upsert ON CONFLICT).
 do $$ begin
   alter table public.parks
     add constraint parks_external_key_unique
@@ -63,26 +87,12 @@ end $$;
 create index if not exists parks_location_gix on public.parks using gist (location);
 create index if not exists parks_visibility_idx on public.parks (visibility, verification_status);
 create index if not exists parks_created_by_idx on public.parks (created_by);
+create index if not exists parks_sport_types_gix on public.parks using gin (sport_types);
 
 drop trigger if exists trg_parks_touch on public.parks;
 create trigger trg_parks_touch
   before update on public.parks
   for each row execute function public.touch_updated_at();
-
--- -------------------------- park_equipment ---------------------------
-create table if not exists public.park_equipment (
-  id             uuid primary key default gen_random_uuid(),
-  park_id        uuid not null references public.parks (id) on delete cascade,
-  equipment_type text not null check (equipment_type in (
-    'pull_up_bar', 'parallel_bars', 'low_bar', 'monkey_bars', 'rings',
-    'wall_bars', 'dip_station', 'ab_bench', 'push_up_bars',
-    'human_flag_pole', 'squat_station', 'other'
-  )),
-  quantity       integer check (quantity is null or quantity between 1 and 99),
-  unique (park_id, equipment_type)
-);
-
-create index if not exists park_equipment_park_idx on public.park_equipment (park_id);
 
 -- ---------------------------- park_photos ----------------------------
 create table if not exists public.park_photos (
@@ -95,7 +105,6 @@ create table if not exists public.park_photos (
                       check (moderation_status in ('pending', 'approved', 'rejected')),
   created_at        timestamptz not null default now()
 );
-
 create index if not exists park_photos_park_idx on public.park_photos (park_id);
 
 -- --------------------------- park_favorites --------------------------
@@ -119,18 +128,14 @@ create table if not exists public.park_reports (
                check (status in ('open', 'resolved', 'dismissed')),
   created_at timestamptz not null default now()
 );
-
 create index if not exists park_reports_park_idx on public.park_reports (park_id);
 
 -- ---------------------------- park_admins ----------------------------
--- Ruolo minimale di moderazione: inserisci qui gli user_id dei moderatori.
 create table if not exists public.park_admins (
   user_id    uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
--- security definer: la RLS delle altre tabelle può consultarla senza
--- esporre l'elenco degli admin.
 create or replace function public.is_park_admin()
 returns boolean
 language sql stable security definer set search_path = public as $$
@@ -141,14 +146,11 @@ $$;
 -- Row Level Security
 -- =====================================================================
 alter table public.parks          enable row level security;
-alter table public.park_equipment enable row level security;
 alter table public.park_photos    enable row level security;
 alter table public.park_favorites enable row level security;
 alter table public.park_reports   enable row level security;
 alter table public.park_admins    enable row level security;
 
--- Un parco è leggibile se: pubblico e non rejected/archived; community e
--- l'utente è autenticato; privato e proprio; oppure si è admin.
 create or replace function public.can_read_park(p public.parks)
 returns boolean
 language sql stable set search_path = public as $$
@@ -164,7 +166,6 @@ drop policy if exists "parks_select" on public.parks;
 create policy "parks_select" on public.parks
   for select using (public.can_read_park(parks));
 
--- Gli utenti creano solo parchi propri, di origine 'user', in pending.
 drop policy if exists "parks_insert_own" on public.parks;
 create policy "parks_insert_own" on public.parks
   for insert with check (
@@ -174,7 +175,6 @@ create policy "parks_insert_own" on public.parks
     and verification_status = 'pending'
   );
 
--- Modifica: solo il proprietario (senza auto-promuoversi) o un admin.
 drop policy if exists "parks_update_own" on public.parks;
 create policy "parks_update_own" on public.parks
   for update
@@ -191,27 +191,6 @@ create policy "parks_delete_own" on public.parks
     (created_by = auth.uid() and source = 'user') or public.is_park_admin()
   );
 
--- Attrezzi: leggibili con il parco; modificabili dal proprietario o admin.
-drop policy if exists "park_equipment_select" on public.park_equipment;
-create policy "park_equipment_select" on public.park_equipment
-  for select using (exists (
-    select 1 from public.parks p
-    where p.id = park_id and public.can_read_park(p)
-  ));
-
-drop policy if exists "park_equipment_write" on public.park_equipment;
-create policy "park_equipment_write" on public.park_equipment
-  for all
-  using (exists (
-    select 1 from public.parks p
-    where p.id = park_id and (p.created_by = auth.uid() or public.is_park_admin())
-  ))
-  with check (exists (
-    select 1 from public.parks p
-    where p.id = park_id and (p.created_by = auth.uid() or public.is_park_admin())
-  ));
-
--- Foto: visibili se approvate (con parco leggibile), oppure proprie/admin.
 drop policy if exists "park_photos_select" on public.park_photos;
 create policy "park_photos_select" on public.park_photos
   for select using (
@@ -238,12 +217,10 @@ drop policy if exists "park_photos_moderate" on public.park_photos;
 create policy "park_photos_moderate" on public.park_photos
   for update using (public.is_park_admin()) with check (public.is_park_admin());
 
--- Preferiti: ognuno gestisce solo i propri.
 drop policy if exists "park_favorites_all_own" on public.park_favorites;
 create policy "park_favorites_all_own" on public.park_favorites
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Segnalazioni: chi è autenticato crea le proprie; legge le proprie o admin.
 drop policy if exists "park_reports_insert" on public.park_reports;
 create policy "park_reports_insert" on public.park_reports
   for insert with check (
@@ -258,7 +235,6 @@ drop policy if exists "park_reports_moderate" on public.park_reports;
 create policy "park_reports_moderate" on public.park_reports
   for update using (public.is_park_admin()) with check (public.is_park_admin());
 
--- Admin: la tabella è consultabile solo dai membri stessi.
 drop policy if exists "park_admins_select_self" on public.park_admins;
 create policy "park_admins_select_self" on public.park_admins
   for select using (user_id = auth.uid());
@@ -266,87 +242,57 @@ create policy "park_admins_select_self" on public.park_admins
 -- =====================================================================
 -- RPC geospaziali (security invoker: la RLS resta applicata)
 -- =====================================================================
-
--- Parchi nel bounding box corrente della mappa, con attrezzi aggregati.
 create or replace function public.parks_in_bbox(
   min_lat double precision,
   min_lng double precision,
   max_lat double precision,
   max_lng double precision,
-  equipment_filter text[] default null,
   access_filter    text   default null,
   lighting_filter  boolean default null,
-  max_results      integer default 250
+  max_results      integer default 250,
+  sport_filter     text[] default null
 )
-returns table (
-  park public.parks,
-  equipment_types text[],
-  distance_m double precision
-)
+returns table (park public.parks, distance_m double precision)
 language sql stable set search_path = public as $$
-  select p,
-         coalesce(array_agg(e.equipment_type) filter (where e.equipment_type is not null), '{}'),
-         null::double precision
+  select p, null::double precision
   from public.parks p
-  left join public.park_equipment e on e.park_id = p.id
   where p.location && st_makeenvelope(min_lng, min_lat, max_lng, max_lat, 4326)
     and (access_filter is null or p.access_type = access_filter)
     and (lighting_filter is null or p.lighting = lighting_filter)
-  group by p.id
-  having equipment_filter is null
-      or equipment_filter <@ coalesce(
-           array_agg(e.equipment_type) filter (where e.equipment_type is not null), '{}')
+    and (sport_filter is null or p.sport_types && sport_filter)
   order by p.verification_status = 'verified' desc, p.updated_at desc
   limit least(greatest(max_results, 1), 500);
 $$;
 
--- Parchi vicini a un punto, ordinati per distanza (metri).
 create or replace function public.parks_nearby(
   in_lat double precision,
   in_lng double precision,
   radius_m double precision default 10000,
-  equipment_filter text[] default null,
   access_filter    text   default null,
   lighting_filter  boolean default null,
-  max_results      integer default 100
+  max_results      integer default 100,
+  sport_filter     text[] default null
 )
-returns table (
-  park public.parks,
-  equipment_types text[],
-  distance_m double precision
-)
+returns table (park public.parks, distance_m double precision)
 language sql stable set search_path = public as $$
   select p,
-         coalesce(array_agg(e.equipment_type) filter (where e.equipment_type is not null), '{}'),
-         st_distance(p.location,
-                     st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography)
+         st_distance(p.location, st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography)
   from public.parks p
-  left join public.park_equipment e on e.park_id = p.id
-  where st_dwithin(p.location,
-                   st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography,
+  where st_dwithin(p.location, st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography,
                    least(greatest(radius_m, 100), 300000))
     and (access_filter is null or p.access_type = access_filter)
     and (lighting_filter is null or p.lighting = lighting_filter)
-  group by p.id
-  having equipment_filter is null
-      or equipment_filter <@ coalesce(
-           array_agg(e.equipment_type) filter (where e.equipment_type is not null), '{}')
-  order by st_distance(p.location,
-                       st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography)
+    and (sport_filter is null or p.sport_types && sport_filter)
+  order by st_distance(p.location, st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography)
   limit least(greatest(max_results, 1), 300);
 $$;
 
 -- Moderazione: cambio stato di verifica (solo admin).
-create or replace function public.admin_verify_park(
-  target_park_id uuid,
-  new_status text
-)
+create or replace function public.admin_verify_park(target_park_id uuid, new_status text)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_park_admin() then
-    raise exception 'not authorized';
-  end if;
+  if not public.is_park_admin() then raise exception 'not authorized'; end if;
   if new_status not in ('pending', 'verified', 'rejected', 'archived') then
     raise exception 'invalid status %', new_status;
   end if;
@@ -357,30 +303,19 @@ begin
 end;
 $$;
 
--- Moderazione: unisce due record duplicati preservando foto, preferiti,
--- segnalazioni e attrezzi (solo admin). Il record "drop" viene archiviato.
-create or replace function public.admin_merge_parks(
-  keep_id uuid,
-  drop_id uuid
-)
+-- Moderazione: unione di due record duplicati (solo admin).
+create or replace function public.admin_merge_parks(keep_id uuid, drop_id uuid)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_park_admin() then
-    raise exception 'not authorized';
-  end if;
-  if keep_id = drop_id then
-    raise exception 'cannot merge a park into itself';
-  end if;
+  if not public.is_park_admin() then raise exception 'not authorized'; end if;
+  if keep_id = drop_id then raise exception 'cannot merge a park into itself'; end if;
   update public.park_photos  set park_id = keep_id where park_id = drop_id;
   update public.park_reports set park_id = keep_id where park_id = drop_id;
   insert into public.park_favorites (user_id, park_id, created_at)
     select user_id, keep_id, created_at from public.park_favorites where park_id = drop_id
     on conflict do nothing;
   delete from public.park_favorites where park_id = drop_id;
-  insert into public.park_equipment (park_id, equipment_type, quantity)
-    select keep_id, equipment_type, quantity from public.park_equipment where park_id = drop_id
-    on conflict (park_id, equipment_type) do nothing;
   update public.parks
   set verification_status = 'archived',
       visibility = case when source = 'user' then 'private' else visibility end
@@ -389,7 +324,7 @@ end;
 $$;
 
 -- =====================================================================
--- Storage: bucket privato per le foto dei parchi (servite via signed URL).
+-- Storage: bucket privato per le foto dei luoghi (servite via signed URL).
 -- =====================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('park-photos', 'park-photos', false, 5242880,
@@ -399,18 +334,13 @@ on conflict (id) do nothing;
 drop policy if exists "park_photos_storage_insert" on storage.objects;
 create policy "park_photos_storage_insert" on storage.objects
   for insert with check (
-    bucket_id = 'park-photos'
-    and auth.uid() is not null
-    -- Il percorso è <user_id>/<park_id>/<file>: si scrive solo nella
-    -- propria cartella.
+    bucket_id = 'park-photos' and auth.uid() is not null
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
 drop policy if exists "park_photos_storage_select" on storage.objects;
 create policy "park_photos_storage_select" on storage.objects
-  for select using (
-    bucket_id = 'park-photos' and auth.uid() is not null
-  );
+  for select using (bucket_id = 'park-photos' and auth.uid() is not null);
 
 drop policy if exists "park_photos_storage_delete" on storage.objects;
 create policy "park_photos_storage_delete" on storage.objects

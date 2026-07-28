@@ -1,5 +1,5 @@
 // =====================================================================
-// ParkMaps — Tipi di dominio dei parchi di calisthenics.
+// SportLands — Tipi di dominio dei parchi di calisthenics.
 // Gli enum sono centralizzati qui: mai stringhe duplicate nel codice.
 // =====================================================================
 
@@ -37,20 +37,6 @@ export type ParkSurfaceType =
   | 'other'
   | 'unknown';
 
-export type EquipmentType =
-  | 'pull_up_bar'
-  | 'parallel_bars'
-  | 'low_bar'
-  | 'monkey_bars'
-  | 'rings'
-  | 'wall_bars'
-  | 'dip_station'
-  | 'ab_bench'
-  | 'push_up_bars'
-  | 'human_flag_pole'
-  | 'squat_station'
-  | 'other';
-
 export type ParkReportReason =
   | 'not_existing'
   | 'wrong_info'
@@ -74,21 +60,6 @@ export const SPORT_TYPES: SportType[] = [
   'climbing',
   'yoga',
   'hiking',
-  'other',
-];
-
-export const EQUIPMENT_TYPES: EquipmentType[] = [
-  'pull_up_bar',
-  'parallel_bars',
-  'low_bar',
-  'monkey_bars',
-  'rings',
-  'wall_bars',
-  'dip_station',
-  'ab_bench',
-  'push_up_bars',
-  'human_flag_pole',
-  'squat_station',
   'other',
 ];
 
@@ -116,25 +87,6 @@ export const PARK_REPORT_REASONS: ParkReportReason[] = [
 ];
 
 // ------------------------------ Entità -------------------------------
-
-export interface ParkEquipment {
-  id: string;
-  parkId: string;
-  equipmentType: EquipmentType;
-  quantity?: number;
-}
-
-export type EquipmentSuggestionStatus = 'pending' | 'approved' | 'rejected';
-
-// Proposta di attrezzo fatta da un utente, in attesa di un moderatore.
-export interface ParkEquipmentSuggestion {
-  id: string;
-  parkId: string;
-  equipmentType: EquipmentType;
-  status: EquipmentSuggestionStatus;
-  suggestedBy?: string;
-  createdAt: string;
-}
 
 export interface ParkPhoto {
   id: string;
@@ -177,8 +129,7 @@ export interface Park {
   lastSyncedAt?: string;
   // Sport praticabili nel luogo (colonna denormalizzata sulla riga parks).
   sportTypes: SportType[];
-  // Campi denormalizzati restituiti dalle query di ricerca.
-  equipmentTypes: EquipmentType[];
+  // Distanza dall'utente, calcolata dalle query di ricerca.
   distanceM?: number;
 }
 
@@ -210,13 +161,12 @@ export interface BBox {
 export interface ParkFilters {
   // Sport selezionati: vuoto = tutti gli sport.
   sports: SportType[];
-  equipment: EquipmentType[];
   accessType?: ParkAccessType;
   lighting?: boolean;
   onlyFavorites?: boolean;
 }
 
-export const EMPTY_PARK_FILTERS: ParkFilters = { sports: [], equipment: [] };
+export const EMPTY_PARK_FILTERS: ParkFilters = { sports: [] };
 
 // Input per la creazione/modifica di un parco da parte dell'utente.
 export interface ParkDraft {
@@ -232,5 +182,4 @@ export interface ParkDraft {
   lighting?: boolean;
   openingHours?: string;
   sportTypes: SportType[];
-  equipment: EquipmentType[];
 }

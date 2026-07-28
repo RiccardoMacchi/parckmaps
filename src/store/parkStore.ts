@@ -36,7 +36,7 @@ export const useParkStore = create<ParkUIState>()(
       resetFilters: () => set({ filters: EMPTY_PARK_FILTERS }),
     }),
     {
-      name: 'parkmaps-parks-ui',
+      name: 'sportlands-parks-ui',
       // La posizione utente non entra mai qui: solo area mappa e filtri.
       partialize: (s) => ({
         mapCenter: s.mapCenter,
@@ -44,7 +44,7 @@ export const useParkStore = create<ParkUIState>()(
         filters: s.filters,
       }),
       // Difesa contro filtri persistiti con una forma precedente (senza il
-      // campo sports/equipment): si normalizzano sempre gli array richiesti.
+      // campo sports): si normalizza sempre l'array richiesto.
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ParkUIState>;
         return {
@@ -54,7 +54,6 @@ export const useParkStore = create<ParkUIState>()(
             ...EMPTY_PARK_FILTERS,
             ...(p.filters ?? {}),
             sports: p.filters?.sports ?? [],
-            equipment: p.filters?.equipment ?? [],
           },
         };
       },

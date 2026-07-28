@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildOverpassQuery,
-  equipmentFromTags,
   normalizeOverpassElement,
   surfaceFromTags,
   accessFromTags,
@@ -32,7 +31,7 @@ describe('normalizeOverpassElement', () => {
   it('normalizza un nodo completo', () => {
     const result = normalizeOverpassElement(node, '2026-07-13T00:00:00Z');
     expect(result).not.toBeNull();
-    const { row, equipment } = result!;
+    const { row } = result!;
     expect(row.name).toBe('Parco Sempione Workout');
     expect(row.latitude).toBe(45.4642);
     expect(row.longitude).toBe(9.19);
@@ -48,7 +47,6 @@ describe('normalizeOverpassElement', () => {
     expect(row.city).toBe('Milano');
     expect(row.address).toBe('Viale Gadio');
     expect(row.last_synced_at).toBe('2026-07-13T00:00:00Z');
-    expect(equipment).toEqual(['pull_up_bar', 'parallel_bars', 'rings']);
     // Conserva solo i tag utili.
     expect(row.external_tags.ele).toBeUndefined();
     expect(row.external_tags.surface).toBe('rubber');
@@ -90,21 +88,6 @@ describe('normalizeOverpassElement', () => {
       tags: { leisure: 'fitness_station', name: ' ' },
     };
     expect(normalizeOverpassElement(onlyBad)!.row.name).toBe('Calisthenics park');
-  });
-});
-
-describe('equipmentFromTags', () => {
-  it('deduplica valori equivalenti', () => {
-    expect(
-      equipmentFromTags({
-        fitness_station: 'horizontal_bar',
-        'fitness_station:horizontal_bar': 'yes',
-      })
-    ).toEqual(['pull_up_bar']);
-  });
-
-  it('ignora attrezzi sconosciuti', () => {
-    expect(equipmentFromTags({ fitness_station: 'treadmill_alien' })).toEqual([]);
   });
 });
 

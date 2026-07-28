@@ -2,12 +2,12 @@ import React from 'react';
 import { Modal } from '@/components/ui/Overlays';
 import { Button } from '@/components/ui/Primitives';
 import { useTranslation } from '@/hooks/useTranslation';
-import { ACCESS_KEY, EQUIPMENT_KEY, SPORT_ICON, SPORT_KEY } from '@/utils/parkConstants';
-import { ACCESS_TYPES, EQUIPMENT_TYPES, SPORT_TYPES } from '@/types/parks';
+import { ACCESS_KEY, SPORT_ICON, SPORT_KEY } from '@/utils/parkConstants';
+import { ACCESS_TYPES, SPORT_TYPES } from '@/types/parks';
 import { cn } from '@/utils/cn';
-import type { EquipmentType, ParkFilters, SportType } from '@/types/parks';
+import type { ParkFilters, SportType } from '@/types/parks';
 
-// Sheet dei filtri essenziali: attrezzi, accesso, illuminazione, preferiti.
+// Sheet dei filtri: sport, accesso, illuminazione, preferiti.
 export const ParkFiltersSheet: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -16,16 +16,6 @@ export const ParkFiltersSheet: React.FC<{
   onReset: () => void;
 }> = ({ open, onClose, filters, onChange, onReset }) => {
   const { t } = useTranslation();
-
-  const toggleEquipment = (eq: EquipmentType) => {
-    const has = filters.equipment.includes(eq);
-    onChange({
-      ...filters,
-      equipment: has
-        ? filters.equipment.filter((e) => e !== eq)
-        : [...filters.equipment, eq],
-    });
-  };
 
   const toggleSport = (sport: SportType) => {
     const has = filters.sports.includes(sport);
@@ -65,22 +55,6 @@ export const ParkFiltersSheet: React.FC<{
                 </button>
               );
             })}
-          </div>
-        </div>
-
-        <div>
-          <p className="label">{t('parks.equipment')}</p>
-          <div className="flex flex-wrap gap-2">
-            {EQUIPMENT_TYPES.map((eq) => (
-              <button
-                key={eq}
-                type="button"
-                className={chip(filters.equipment.includes(eq))}
-                onClick={() => toggleEquipment(eq)}
-              >
-                {t(EQUIPMENT_KEY[eq])}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -149,7 +123,6 @@ export const ParkFiltersSheet: React.FC<{
 // Numero di filtri attivi, per il badge sul pulsante.
 export const activeFilterCount = (filters: ParkFilters): number =>
   filters.sports.length +
-  filters.equipment.length +
   (filters.accessType ? 1 : 0) +
   (filters.lighting !== undefined ? 1 : 0) +
   (filters.onlyFavorites ? 1 : 0);

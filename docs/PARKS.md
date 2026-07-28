@@ -1,4 +1,4 @@
-# ParkMaps · Sezione Parchi di calisthenics
+# SportLands · Sezione Parchi di calisthenics
 
 Mappa dei parchi di calisthenics con ricerca per area/città, parchi vicini,
 scheda del parco, preferiti, aggiunta guidata, segnalazioni e moderazione.
@@ -28,7 +28,7 @@ L'app non ha un server proprio: gli endpoint richiesti sono realizzati così.
 | --- | --- |
 | `GET /parks?bbox=…&filters=…` | RPC `parks_in_bbox` (security invoker → RLS applicata) |
 | `GET /parks/nearby?lat&lng&radius` | RPC `parks_nearby` (PostGIS `ST_DWithin` + distanza) |
-| `GET /parks/:id` | select su `parks` + `park_equipment` |
+| `GET /parks/:id` | select su `parks` |
 | `POST /parks` / `PATCH /parks/:id` | insert/update con policy RLS (solo proprietario o admin) |
 | `POST/DELETE /parks/:id/favorite` | `park_favorites` (solo proprie righe) |
 | `POST /parks/:id/photos` | Storage `park-photos` + riga `park_photos` in `pending` |
@@ -37,19 +37,17 @@ L'app non ha un server proprio: gli endpoint richiesti sono realizzati così.
 
 ## Migrazioni
 
-Eseguire nel SQL Editor di Supabase, **dopo** `supabase/schema.sql`:
+Su un progetto Supabase **nuovo e vuoto**, eseguire nel SQL Editor l'unica
+migration di setup:
 
-1. `supabase/migrations/20260713000000_parks.sql` — abilita PostGIS; crea
-   `parks`, `park_equipment`, `park_photos`, `park_favorites`, `park_reports`,
-   `park_admins`; indice GIST su `location` (colonna geography generata);
-   vincolo univoco `(source, external_source_type, external_source_id)`;
-   policy RLS; RPC `parks_in_bbox`, `parks_nearby`, `admin_verify_park`,
-   `admin_merge_parks`; bucket privato `park-photos` con policy storage.
-2. `supabase/migrations/20260715000000_park_equipment_suggestions.sql` —
-   proposte attrezzi: tabella `park_equipment_suggestions` (una sola
-   pending per parco+attrezzo), RPC `suggest_park_equipment` (un click
-   utente), `admin_review_equipment_suggestion` (conferma/rifiuto a un
-   click) e `admin_add_park_equipment` (aggiunta diretta del moderatore).
+`supabase/migrations/20260728000000_sportlands_init.sql` — abilita PostGIS e
+pgcrypto; definisce l'helper `touch_updated_at`; crea `parks` (con colonna
+`sport_types` e relativo vincolo/indice GIN), `park_photos`, `park_favorites`,
+`park_reports`, `park_admins`; indice GIST su `location` (colonna geography
+generata); vincolo univoco `(source, external_source_type, external_source_id)`;
+policy RLS; RPC `parks_in_bbox`/`parks_nearby` (con filtro `sport_filter`),
+`admin_verify_park`, `admin_merge_parks`; bucket privato `park-photos` con
+policy storage.
 
 Lo script è idempotente: può essere rieseguito.
 
@@ -58,7 +56,7 @@ Per nominare i moderatori: `insert into public.park_admins (user_id) values ('<u
 ### Reset totale della sezione Parchi
 
 `supabase/maintenance/reset_parks.sql` elimina tutte le tabelle, RPC e
-foto della sezione Parchi (NON tocca `user_data` né `touch_updated_at`).
+foto dell'app (lascia intatti `touch_updated_at` e l'estensione postgis).
 Dopo il reset: rieseguire le due migrazioni nell'ordine, reinserire i
 moderatori in `park_admins`, poi eseguire il seed. Per sostituire solo i
 dati importati NON serve il reset: basta il seed con `--replace`.
@@ -173,23 +171,11 @@ metà, si riparte da quella (rieseguirle è idempotente).
 - Province/Region/PostalCode/MapsLink finiscono in `external_tags`;
   `PhotoRef` e `PhotosCount` vengono RIMOSSI automaticamente (il
   riferimento serve solo a estrarre il place ID): al posto delle foto
-  l'app mostra un placeholder illustrativo — indoor (palestra) o outdoor
-  (parco calistenico) in base alla colonna `Type` (`src/placeholders/`).
-- Il CSV non descrive gli attrezzi: si aggiungono dall'app (proposta
-  utente + conferma moderatore, o aggiunta diretta del moderatore) e i
-  re-import NON li cancellano.
+  l'app mostra un placeholder illustrativo per sport
+  (`public/placeholders/<sport>.png`).
 - ⚠ Se il CSV proviene da Google Places: memorizzare quei dati e
   mostrarli su una mappa non-Google non è consentito dai ToS di Google
   Maps Platform. Valuta il rischio prima di eseguire il seed.
-
-### Proposte attrezzi (utenti + moderatori)
-
-Nella scheda parco la sezione Attrezzi mostra chip tratteggiati con gli
-attrezzi mancanti: un click li propone (stato `pending`, chip ambra).
-I moderatori (`park_admins`) vedono ✓/✗ su ogni proposta e possono
-aggiungere un attrezzo direttamente con un click sugli stessi chip.
-Tutte le scritture passano da RPC `security definer` con controllo del
-ruolo; una sola proposta pending per (parco, attrezzo).
 
 ### Import diretto nel database (sincronizzazioni successive)
 
@@ -210,8 +196,7 @@ npm run import:parks -- --bbox 45.35,9.02,45.57,9.32
 - Ogni record salva `source='openstreetmap'`, tipo e id OSM, tag originali
   utili (`external_tags`) e `last_synced_at`.
 - L'upsert sulla chiave `(source, external_source_type, external_source_id)`
-  rende la sincronizzazione incrementale e senza duplicati; gli attrezzi
-  vengono riallineati a ogni run.
+  rende la sincronizzazione incrementale e senza duplicati.
 - I parchi importati sono `public` + `verified`; quelli creati dagli utenti
   nascono `pending` e possono essere `private`.
 

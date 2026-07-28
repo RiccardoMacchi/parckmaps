@@ -15,7 +15,6 @@ const makePark = (id: string, name: string, lat: number, lng: number): Park => (
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
   sportTypes: ['calisthenics'],
-  equipmentTypes: [],
 });
 
 describe('nameSimilarity', () => {

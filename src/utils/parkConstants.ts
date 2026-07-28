@@ -1,5 +1,3 @@
-// Versioni JPEG compresse (~180 KB) delle illustrazioni: le .png
-// originali (~2,6 MB) restano nella cartella ma non vengono bundlate.
 import {
   Dumbbell,
   Building2,
@@ -17,7 +15,6 @@ import {
 } from 'lucide-react';
 import type { TranslationKey } from '@/context/i18n';
 import type {
-  EquipmentType,
   ParkAccessType,
   ParkReportReason,
   ParkSource,
@@ -79,21 +76,6 @@ export const SPORT_ICON: Record<SportType, LucideIcon> = {
   yoga: PersonStanding,
   hiking: Tent,
   other: Trophy,
-};
-
-export const EQUIPMENT_KEY: Record<EquipmentType, TranslationKey> = {
-  pull_up_bar: 'equip.pull_up_bar',
-  parallel_bars: 'equip.parallel_bars',
-  low_bar: 'equip.low_bar',
-  monkey_bars: 'equip.monkey_bars',
-  rings: 'equip.rings',
-  wall_bars: 'equip.wall_bars',
-  dip_station: 'equip.dip_station',
-  ab_bench: 'equip.ab_bench',
-  push_up_bars: 'equip.push_up_bars',
-  human_flag_pole: 'equip.human_flag_pole',
-  squat_station: 'equip.squat_station',
-  other: 'equip.other',
 };
 
 export const SURFACE_KEY: Record<ParkSurfaceType, TranslationKey> = {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sun, Moon, Languages, Keyboard, Info, MapPin, Cloud, HardDrive } from 'lucide-react';
 import { Card, Badge } from '@/components/ui/Primitives';
+import { Logo, Wordmark } from '@/components/ui/Logo';
 import { PageHeader, PageTransition } from '@/components/ui/PageHeader';
 import { isSupabaseEnabled } from '@/services/supabase';
 import { useUIStore } from '@/store/uiStore';
@@ -102,13 +103,9 @@ export const SettingsPage: React.FC = () => {
             <Info size={18} /> {t('settings.about')}
           </h3>
           <div className="flex items-center gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand to-accent text-white">
-              <MapPin size={22} />
-            </div>
+            <Logo size={48} className="rounded-xl" />
             <div>
-              <p className="font-display text-lg font-bold">
-                Park<span className="text-brand">Maps</span>
-              </p>
+              <Wordmark className="text-lg" />
               <p className="text-xs text-slate-400">v1.0.0 · PWA</p>
             </div>
           </div>

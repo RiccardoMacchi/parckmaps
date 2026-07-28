@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MapPin } from 'lucide-react';
 import { router } from '@/router';
+import { Logo, Wordmark } from '@/components/ui/Logo';
 import { Toaster } from '@/components/ui/Overlays';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
@@ -17,12 +17,8 @@ const queryClient = new QueryClient({
 const Splash: React.FC = () => (
   <div className="grid min-h-screen place-items-center bg-slate-50 dark:bg-ink">
     <div className="flex animate-pulse flex-col items-center gap-3">
-      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-brand to-accent text-white">
-        <MapPin size={26} />
-      </div>
-      <p className="font-display font-semibold tracking-tight">
-        Park<span className="text-brand">Maps</span>
-      </p>
+      <Logo size={56} className="rounded-2xl" />
+      <Wordmark />
     </div>
   </div>
 );

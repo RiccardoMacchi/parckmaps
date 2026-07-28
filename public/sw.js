@@ -3,7 +3,7 @@
 // — con cache-first la PWA installata su iPhone restava inchiodata alla
 // versione del giorno dell'installazione (asset con hash vecchi → UI rotta).
 // Asset statici (hash nel nome): cache-first con riempimento a runtime.
-const CACHE = 'parkmaps-v1';
+const CACHE = 'sportlands-v1';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

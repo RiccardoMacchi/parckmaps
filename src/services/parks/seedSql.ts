@@ -101,45 +101,6 @@ function pushParkUpserts(lines: string[], parks: ImportedPark[]): void {
   }
 }
 
-// Riallineamento attrezzi: si azzerano solo quelli dei parchi presenti
-// nel seed CON attrezzi dichiarati, poi si reinseriscono. Gli attrezzi
-// dei parchi utente — e quelli aggiunti da proposte/moderatori sui
-// parchi senza attrezzi nel seed — non vengono toccati.
-function pushEquipmentSync(lines: string[], parks: ImportedPark[]): void {
-  const withEquipment = parks.filter((p) => p.equipment.length > 0);
-  const keys = withEquipment.map(
-    (p) =>
-      `(${sqlString(p.row.source)}, ${sqlString(p.row.external_source_type)}, ${sqlString(p.row.external_source_id)})`
-  );
-  for (const chunk of chunked(keys, CHUNK)) {
-    lines.push('delete from public.park_equipment pe using public.parks p');
-    lines.push("where pe.park_id = p.id and p.source <> 'user'");
-    lines.push(
-      `  and (p.source, p.external_source_type, p.external_source_id) in (values\n${chunk.join(',\n')});`
-    );
-    lines.push('');
-  }
-
-  const equipmentValues = withEquipment.flatMap((p) =>
-    p.equipment.map(
-      (eq) =>
-        `(${sqlString(p.row.source)}, ${sqlString(p.row.external_source_type)}, ${sqlString(p.row.external_source_id)}, ${sqlString(eq)})`
-    )
-  );
-  for (const chunk of chunked(equipmentValues, CHUNK * 2)) {
-    lines.push('insert into public.park_equipment (park_id, equipment_type)');
-    lines.push('select p.id, v.equipment_type');
-    lines.push(
-      `from (values\n${chunk.join(',\n')}\n) as v(source, external_source_type, external_source_id, equipment_type)`
-    );
-    lines.push('join public.parks p on p.source = v.source');
-    lines.push('  and p.external_source_type = v.external_source_type');
-    lines.push('  and p.external_source_id = v.external_source_id');
-    lines.push('on conflict (park_id, equipment_type) do nothing;');
-    lines.push('');
-  }
-}
-
 export function buildSeedSql(
   parks: ImportedPark[],
   generatedAt: string = new Date().toISOString(),
@@ -150,13 +111,13 @@ export function buildSeedSql(
   const sources = [...new Set(parks.map((p) => p.row.source))];
   const lines: string[] = [];
   lines.push('-- =====================================================================');
-  lines.push(`-- ParkMaps · seed parchi (fonti: ${sources.join(', ')})`);
+  lines.push(`-- SportLands · seed parchi (fonti: ${sources.join(', ')})`);
   lines.push(`-- Generato il ${generatedAt} con scripts/importParks.ts --seed-sql`);
   lines.push(`-- Parchi: ${parks.length}`);
   if (sources.includes('openstreetmap')) {
     lines.push('-- Dati © OpenStreetMap contributors (ODbL)');
   }
-  lines.push('-- Prerequisito: migrazione 20260713000000_parks.sql già eseguita.');
+  lines.push('-- Prerequisito: migrazione 20260728000000_sportlands_init.sql già eseguita.');
   lines.push('-- Idempotente: rieseguirlo aggiorna i record esistenti senza duplicati.');
   if (options.replaceImported) {
     lines.push('-- MODALITÀ RISCRITTURA: i parchi importati assenti dal seed vengono');
@@ -194,7 +155,6 @@ export function buildSeedSql(
   }
 
   pushParkUpserts(lines, parks);
-  pushEquipmentSync(lines, parks);
 
   lines.push('commit;');
   lines.push('');
@@ -237,14 +197,14 @@ export function buildSeedSqlParts(
     const lines: string[] = [];
     lines.push('-- =====================================================================');
     lines.push(
-      `-- ParkMaps · seed parchi — parte ${index + 1}/${total} (fonti: ${sources.join(', ')})`
+      `-- SportLands · seed parchi — parte ${index + 1}/${total} (fonti: ${sources.join(', ')})`
     );
     lines.push(`-- Generato il ${generatedAt} con scripts/importParks.ts --seed-sql --split`);
     lines.push(`-- Parchi in questa parte: ${slice.length} (totale seed: ${parks.length})`);
     if (sources.includes('openstreetmap')) {
       lines.push('-- Dati © OpenStreetMap contributors (ODbL)');
     }
-    lines.push('-- Prerequisito: migrazione 20260713000000_parks.sql già eseguita.');
+    lines.push('-- Prerequisito: migrazione 20260728000000_sportlands_init.sql già eseguita.');
     lines.push("-- Eseguire le parti NELL'ORDINE: ognuna è una transazione autonoma.");
     lines.push('-- Idempotente: rieseguire tutto aggiorna i record senza duplicati.');
     if (options.replaceImported) {
@@ -262,7 +222,6 @@ export function buildSeedSqlParts(
     lines.push('');
 
     pushParkUpserts(lines, slice);
-    pushEquipmentSync(lines, slice);
 
     if (options.replaceImported && isLast) {
       lines.push('-- Tutte le parti hanno scritto last_synced_at = generatedAt: i parchi');

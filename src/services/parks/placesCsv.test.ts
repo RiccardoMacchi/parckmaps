@@ -49,8 +49,6 @@ describe('normalizeCsvRecord', () => {
     expect(park!.row.external_tags.photo_ref).toBeUndefined();
     expect(park!.row.external_tags.photos_count).toBeUndefined();
     expect(park!.row.last_synced_at).toBe('2026-07-15T00:00:00Z');
-    // Il CSV non descrive attrezzi.
-    expect(park!.equipment).toEqual([]);
   });
 
   it('senza PhotoRef ripiega sul cid del MapsLink', () => {

@@ -1,5 +1,5 @@
 // =====================================================================
-// ParkMaps — Tipi condivisi dell'applicazione.
+// SportLands — Tipi condivisi dell'applicazione.
 // I tipi di dominio dei luoghi sportivi vivono in ./parks.ts.
 // =====================================================================
 

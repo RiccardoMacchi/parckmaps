@@ -19,7 +19,6 @@ const makePark = (id: number, name: string): ImportedPark => ({
     lighting: true,
     last_synced_at: '2026-07-14T00:00:00Z',
   },
-  equipment: ['pull_up_bar', 'parallel_bars'],
 });
 
 describe('buildSeedSql', () => {
@@ -41,26 +40,6 @@ describe('buildSeedSql', () => {
     // Nessun apice singolo non raddoppiato davanti ad "Amicizia"
     // (vale anche per il nome dentro il JSONB dei tag originali).
     expect(sql).not.toMatch(/[^']'Amicizia/);
-  });
-
-  it('inserisce gli attrezzi tramite join sulla chiave esterna', () => {
-    const sql = buildSeedSql([makePark(3, 'Parco Tre')]);
-    expect(sql).toContain('insert into public.park_equipment');
-    expect(sql).toContain("('openstreetmap', 'node', '3', 'pull_up_bar')");
-    expect(sql).toContain('on conflict (park_id, equipment_type) do nothing;');
-    // Riallineamento: cancella prima gli attrezzi dei soli parchi del seed.
-    expect(sql).toContain('delete from public.park_equipment');
-    expect(sql).toContain("p.source <> 'user'");
-  });
-
-  it('non tocca gli attrezzi dei parchi del seed senza attrezzi dichiarati', () => {
-    const park = makePark(4, 'Parco Quattro');
-    park.equipment = [];
-    const sql = buildSeedSql([park]);
-    // Niente riallineamento: gli attrezzi aggiunti da proposte/moderatori
-    // sopravvivono ai re-import.
-    expect(sql).not.toContain('delete from public.park_equipment');
-    expect(sql).not.toContain('insert into public.park_equipment');
   });
 
   it('in modalità riscrittura elimina i parchi importati assenti dal seed', () => {

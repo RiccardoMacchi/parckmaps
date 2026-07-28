@@ -2,15 +2,14 @@ import React from 'react';
 import { Badge } from '@/components/ui/Primitives';
 import { useTranslation } from '@/hooks/useTranslation';
 import {
-  EQUIPMENT_KEY,
   SPORT_ICON,
   SPORT_KEY,
   VERIFICATION_COLOR,
   VERIFICATION_KEY,
 } from '@/utils/parkConstants';
-import type { EquipmentType, ParkVerificationStatus, SportType } from '@/types/parks';
+import type { ParkVerificationStatus, SportType } from '@/types/parks';
 
-// Badge di stato di verifica del parco.
+// Badge di stato di verifica del luogo.
 export const VerificationBadge: React.FC<{ status: ParkVerificationStatus }> = ({
   status,
 }) => {
@@ -38,25 +37,6 @@ export const SportChips: React.FC<{
           </Badge>
         );
       })}
-      {hidden > 0 && <Badge>+{hidden}</Badge>}
-    </div>
-  );
-};
-
-// Chips degli attrezzi presenti (con limite opzionale per le liste).
-export const EquipmentChips: React.FC<{
-  equipment: EquipmentType[];
-  max?: number;
-}> = ({ equipment, max }) => {
-  const { t } = useTranslation();
-  if (equipment.length === 0) return null;
-  const shown = max ? equipment.slice(0, max) : equipment;
-  const hidden = equipment.length - shown.length;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {shown.map((eq) => (
-        <Badge key={eq}>{t(EQUIPMENT_KEY[eq])}</Badge>
-      ))}
       {hidden > 0 && <Badge>+{hidden}</Badge>}
     </div>
   );

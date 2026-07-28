@@ -3,7 +3,7 @@ import { AlertTriangle, Crosshair, ImagePlus, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Overlays';
 import { Badge, Button } from '@/components/ui/Primitives';
 import { ParkMap, type ParkMapHandle } from './ParkMap';
-import { EquipmentChips, SportChips } from './ParkBadges';
+import { SportChips } from './ParkBadges';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useToastStore } from '@/store/toastStore';
 import { useParkStore } from '@/store/parkStore';
@@ -13,7 +13,6 @@ import { locationService, LocationError } from '@/services/parks/locationService
 import { findLikelyDuplicates, type DuplicateCandidate } from '@/services/parks/dedup';
 import {
   ACCESS_KEY,
-  EQUIPMENT_KEY,
   SPORT_ICON,
   SPORT_KEY,
   SURFACE_KEY,
@@ -23,7 +22,6 @@ import {
 import {
   ACCESS_TYPES,
   EMPTY_PARK_FILTERS,
-  EQUIPMENT_TYPES,
   PARK_VISIBILITIES,
   SPORT_TYPES,
   SURFACE_TYPES,
@@ -31,7 +29,6 @@ import {
 import { formatDistance } from '@/utils/geo';
 import { cn } from '@/utils/cn';
 import type {
-  EquipmentType,
   Park,
   ParkDraft,
   ParkVisibility,
@@ -40,10 +37,10 @@ import type {
 import type { TranslationKey } from '@/context/i18n';
 
 // =====================================================================
-// Flusso guidato di aggiunta/modifica parco:
+// Flusso guidato di aggiunta/modifica luogo:
 // 1) posizione (mappa o GPS) + controllo duplicati vicini;
 // 2) dettagli (nome, descrizione, indirizzo);
-// 3) attrezzi e caratteristiche;
+// 3) sport e caratteristiche;
 // 4) foto (opzionali), visibilità, anteprima e conferma.
 // =====================================================================
 
@@ -86,9 +83,6 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
   const [city, setCity] = useState(editPark?.city ?? '');
   const [sportTypes, setSportTypes] = useState<SportType[]>(
     editPark?.sportTypes?.length ? editPark.sportTypes : ['calisthenics']
-  );
-  const [equipment, setEquipment] = useState<EquipmentType[]>(
-    editPark?.equipmentTypes ?? []
   );
   const [surfaceType, setSurfaceType] = useState(editPark?.surfaceType ?? 'unknown');
   const [accessType, setAccessType] = useState(editPark?.accessType ?? 'free');
@@ -174,7 +168,6 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
       lighting,
       openingHours: openingHours || undefined,
       sportTypes,
-      equipment,
     };
     setSaving(true);
     try {
@@ -392,25 +385,6 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
               })}
             </div>
           </div>
-          <div>
-            <p className="label">{t('parks.equipment')}</p>
-            <div className="flex flex-wrap gap-2">
-              {EQUIPMENT_TYPES.map((eq) => (
-                <button
-                  key={eq}
-                  type="button"
-                  className={chip(equipment.includes(eq))}
-                  onClick={() =>
-                    setEquipment((prev) =>
-                      prev.includes(eq) ? prev.filter((e) => e !== eq) : [...prev, eq]
-                    )
-                  }
-                >
-                  {t(EQUIPMENT_KEY[eq])}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="park-surface">
@@ -571,7 +545,6 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
             )}
             {description && <p className="text-sm">{description}</p>}
             <SportChips sports={sportTypes} />
-            <EquipmentChips equipment={equipment} />
             <div className="flex flex-wrap gap-1.5 text-xs text-slate-500">
               <Badge>{t(SURFACE_KEY[surfaceType])}</Badge>
               <Badge>{t(ACCESS_KEY[accessType])}</Badge>

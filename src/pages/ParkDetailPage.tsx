@@ -18,7 +18,6 @@ import {
 import { PageHeader, PageTransition } from '@/components/ui/PageHeader';
 import { Badge, Button, Card, EmptyState, Skeleton } from '@/components/ui/Primitives';
 import { ParkMap } from '@/components/parks/ParkMap';
-import { ParkEquipmentSection } from '@/components/parks/ParkEquipmentSection';
 import { SportChips, VerificationBadge } from '@/components/parks/ParkBadges';
 import { ReportParkDialog } from '@/components/parks/ReportParkDialog';
 import { AddParkWizard } from '@/components/parks/AddParkWizard';
@@ -46,7 +45,7 @@ import { primarySport, sportMarkerColor, sportMarkerIcon } from '@/utils/sportMa
 import { cn } from '@/utils/cn';
 
 // =====================================================================
-// Scheda essenziale del parco: dati, attrezzi, foto, preferiti,
+// Scheda essenziale del luogo: dati, foto, preferiti,
 // navigazione, proposta di modifica e segnalazione problemi.
 // =====================================================================
 
@@ -235,8 +234,6 @@ export const ParkDetailPage: React.FC = () => {
               <p className="text-sm leading-relaxed">{park.description}</p>
             </Card>
           )}
-
-          <ParkEquipmentSection parkId={park.id} equipmentTypes={park.equipmentTypes} />
 
           <Card className="divide-y divide-slate-100 dark:divide-ink-700">
             {infoRow(<MapPin size={16} />, t('parks.coordinates'),

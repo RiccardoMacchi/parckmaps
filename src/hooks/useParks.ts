@@ -8,7 +8,6 @@ import { parkRepository } from '@/services/parks/parkRepository';
 import { bboxCacheKey, NEARBY_RADII_M } from '@/utils/geo';
 import type {
   BBox,
-  EquipmentType,
   Park,
   ParkDraft,
   ParkFilters,
@@ -22,12 +21,7 @@ import type {
 // =====================================================================
 
 const filtersKey = (f: ParkFilters): string =>
-  JSON.stringify([
-    f.sports.slice().sort(),
-    f.equipment.slice().sort(),
-    f.accessType ?? '',
-    f.lighting ?? '',
-  ]);
+  JSON.stringify([f.sports.slice().sort(), f.accessType ?? '', f.lighting ?? '']);
 
 export function useParksInBBox(bbox: BBox | null, filters: ParkFilters) {
   return useQuery({
@@ -171,73 +165,6 @@ export function useUploadParkPhoto() {
       parkRepository.uploadPhoto(parkId, file),
     onSuccess: (_data, { parkId }) => {
       void queryClient.invalidateQueries({ queryKey: ['parks', 'photos', parkId] });
-    },
-  });
-}
-
-// ---------------- Attrezzi: proposte utente e moderazione ----------------
-
-export function useIsParkAdmin() {
-  return useQuery({
-    queryKey: ['parks', 'isAdmin'],
-    // Il ruolo cambia raramente: cache lunga, niente refetch aggressivi.
-    staleTime: 10 * 60_000,
-    queryFn: () => parkRepository.isParkAdmin(),
-  });
-}
-
-export function useEquipmentSuggestions(parkId: string | undefined) {
-  return useQuery({
-    queryKey: ['parks', 'equipmentSuggestions', parkId],
-    enabled: Boolean(parkId),
-    staleTime: 30_000,
-    queryFn: () => parkRepository.listEquipmentSuggestions(parkId as string),
-  });
-}
-
-export function useSuggestEquipment() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ parkId, equipment }: { parkId: string; equipment: EquipmentType }) =>
-      parkRepository.suggestEquipment(parkId, equipment),
-    onSuccess: (_data, { parkId }) => {
-      void queryClient.invalidateQueries({
-        queryKey: ['parks', 'equipmentSuggestions', parkId],
-      });
-    },
-  });
-}
-
-export function useReviewEquipmentSuggestion() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      suggestionId,
-      approve,
-    }: {
-      suggestionId: string;
-      approve: boolean;
-      parkId: string;
-    }) => parkRepository.reviewEquipmentSuggestion(suggestionId, approve),
-    onSuccess: (_data, { parkId }) => {
-      void queryClient.invalidateQueries({
-        queryKey: ['parks', 'equipmentSuggestions', parkId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ['parks', 'detail', parkId] });
-    },
-  });
-}
-
-export function useAdminAddEquipment() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ parkId, equipment }: { parkId: string; equipment: EquipmentType }) =>
-      parkRepository.adminAddEquipment(parkId, equipment),
-    onSuccess: (_data, { parkId }) => {
-      void queryClient.invalidateQueries({
-        queryKey: ['parks', 'equipmentSuggestions', parkId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ['parks', 'detail', parkId] });
     },
   });
 }

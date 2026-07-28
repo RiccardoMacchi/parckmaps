@@ -24,7 +24,9 @@
       "Bash(grep -iE \"^\\(volley|tennis|basket|ski|skate|swim|climb|racket|table-tennis|dumbbell|bike|waves|mountain|trophy|target|goal|footprints|person-standing|grip|sailboat|tent|snowflake|flame|zap|anchor|circle-dot|activity\\)\\\\.js$\")",
       "PowerShell(npm run build 2>$null | Select-Object -Last 14; \"EXIT=$LASTEXITCODE\")",
       "PowerShell(npm test 2>$null | Select-Object -Last 5; npm run build 2>$null | Select-Object -Last 4; \"BUILD_EXIT=$LASTEXITCODE\")",
-      "PowerShell(npm run build 2>$null | Select-Object -Last 6; \"BUILD_EXIT=$LASTEXITCODE\")"
+      "PowerShell(npm run build 2>$null | Select-Object -Last 6; \"BUILD_EXIT=$LASTEXITCODE\")",
+      "PowerShell(npm test 2>$null | Select-Object -Last 5; npm run build 2>$null | Select-Object -Last 3; \"BUILD_EXIT=$LASTEXITCODE\")",
+      "PowerShell(npx tsc -b 2>$null; \"TSC=$LASTEXITCODE\"; npm run build 2>$null | Select-Object -Last 3; \"BUILD=$LASTEXITCODE\")"
     ]
   }
 }

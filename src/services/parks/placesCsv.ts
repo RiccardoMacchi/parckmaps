@@ -155,9 +155,6 @@ export function normalizeCsvRecord(
       surface_type: 'unknown',
       last_synced_at: syncedAt,
     },
-    // Il CSV non descrive gli attrezzi: si parte vuoti, li aggiungono
-    // utenti (proposta) e moderatori (conferma/aggiunta diretta).
-    equipment: [],
   };
 }
 

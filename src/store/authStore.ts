@@ -7,7 +7,7 @@ export interface RegisterInput {
   password: string;
 }
 
-const DEMO = { name: 'Atleta Demo', email: 'demo@fittracker.app', password: 'demo1234' };
+const DEMO = { name: 'Atleta Demo', email: 'demo@sportlands.app', password: 'demo1234' };
 
 interface AuthState {
   user: AuthUser | null;

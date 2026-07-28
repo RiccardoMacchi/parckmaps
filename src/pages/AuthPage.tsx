@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Primitives';
+import { Logo, Wordmark } from '@/components/ui/Logo';
 import { useAuthStore } from '@/store/authStore';
 import { useUIStore } from '@/store/uiStore';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -129,12 +130,8 @@ export const AuthPage: React.FC = () => {
         className="relative z-10 w-full max-w-md"
       >
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-brand to-accent text-white shadow-lg shadow-brand/30">
-            <MapPin size={26} />
-          </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">
-            Park<span className="text-brand">Maps</span>
-          </h1>
+          <Logo size={64} className="mx-auto mb-4 rounded-2xl shadow-lg shadow-brand/30" />
+          <Wordmark className="text-3xl" />
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('auth.tagline')}</p>
         </div>
 

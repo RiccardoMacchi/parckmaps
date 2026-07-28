@@ -25,6 +25,6 @@ export const useUIStore = create<UIState>()(
       toggleSidebar: () =>
         set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
     }),
-    { name: 'parkmaps-ui' }
+    { name: 'sportlands-ui' }
   )
 );
