@@ -1,5 +1,5 @@
-import { SPORT_COLOR } from '@/utils/parkConstants';
-import type { SportType } from '@/types/parks';
+import { canonicalSport, sportColor } from '@/utils/sports';
+import type { CanonicalSport, SportType } from '@/types/parks';
 
 // =====================================================================
 // Icone SVG degli sport come stringhe statiche, per i marker della mappa
@@ -12,7 +12,7 @@ const svg = (inner: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
 // Contenuto interno di ciascuna icona (path/circle presi da lucide-react).
-const SPORT_ICON_INNER: Record<SportType, string> = {
+const SPORT_ICON_INNER: Record<CanonicalSport, string> = {
   calisthenics: [
     '<path d="M14.4 14.4 9.6 9.6"/>',
     '<path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/>',
@@ -66,15 +66,17 @@ const SPORT_ICON_INNER: Record<SportType, string> = {
   ].join(''),
 };
 
-// SVG completo per sport, calcolato una sola volta.
-const SPORT_MARKER_SVG: Record<SportType, string> = Object.fromEntries(
-  (Object.keys(SPORT_ICON_INNER) as SportType[]).map((s) => [s, svg(SPORT_ICON_INNER[s])])
-) as Record<SportType, string>;
+// SVG completo per sport canonico, calcolato una sola volta.
+const SPORT_MARKER_SVG: Record<CanonicalSport, string> = Object.fromEntries(
+  (Object.keys(SPORT_ICON_INNER) as CanonicalSport[]).map((s) => [s, svg(SPORT_ICON_INNER[s])])
+) as Record<CanonicalSport, string>;
 
-// Sport "principale" di un luogo: il primo dichiarato (fallback: other).
-export const primarySport = (sportTypes: SportType[]): SportType =>
-  sportTypes[0] ?? 'other';
+// Marker per uno slug qualsiasi: se lo sport è "noto" usa l'icona dedicata,
+// altrimenti ripiega sull'icona generica (coppa) — sempre un pin valido.
+export const sportMarkerIcon = (sport: SportType): string => {
+  const canon = canonicalSport(sport);
+  return SPORT_MARKER_SVG[canon ?? 'other'];
+};
 
-export const sportMarkerIcon = (sport: SportType): string => SPORT_MARKER_SVG[sport];
-
-export const sportMarkerColor = (sport: SportType): string => SPORT_COLOR[sport];
+// Colore del marker: dedicato per gli sport noti, deterministico per gli altri.
+export const sportMarkerColor = (sport: SportType): string => sportColor(sport);

@@ -2,19 +2,22 @@ import React from 'react';
 import { Modal } from '@/components/ui/Overlays';
 import { Button } from '@/components/ui/Primitives';
 import { useTranslation } from '@/hooks/useTranslation';
-import { ACCESS_KEY, SPORT_ICON, SPORT_KEY } from '@/utils/parkConstants';
-import { ACCESS_TYPES, SPORT_TYPES } from '@/types/parks';
+import { ACCESS_KEY } from '@/utils/parkConstants';
+import { sportIcon, sportLabel } from '@/utils/sports';
+import { ACCESS_TYPES } from '@/types/parks';
 import { cn } from '@/utils/cn';
 import type { ParkFilters, SportType } from '@/types/parks';
 
 // Sheet dei filtri: sport, accesso, illuminazione, preferiti.
+// L'elenco degli sport è dinamico (sport realmente presenti nei dati).
 export const ParkFiltersSheet: React.FC<{
   open: boolean;
   onClose: () => void;
   filters: ParkFilters;
+  available: SportType[];
   onChange: (filters: ParkFilters) => void;
   onReset: () => void;
-}> = ({ open, onClose, filters, onChange, onReset }) => {
+}> = ({ open, onClose, filters, available, onChange, onReset }) => {
   const { t } = useTranslation();
 
   const toggleSport = (sport: SportType) => {
@@ -38,25 +41,27 @@ export const ParkFiltersSheet: React.FC<{
   return (
     <Modal open={open} onClose={onClose} title={t('parks.filters')}>
       <div className="space-y-5">
-        <div>
-          <p className="label">{t('parks.sports')}</p>
-          <div className="flex flex-wrap gap-2">
-            {SPORT_TYPES.map((sport) => {
-              const Icon = SPORT_ICON[sport];
-              return (
-                <button
-                  key={sport}
-                  type="button"
-                  className={cn(chip(filters.sports.includes(sport)), 'inline-flex items-center gap-1.5')}
-                  onClick={() => toggleSport(sport)}
-                >
-                  <Icon size={14} />
-                  {t(SPORT_KEY[sport])}
-                </button>
-              );
-            })}
+        {available.length > 0 && (
+          <div>
+            <p className="label">{t('parks.sports')}</p>
+            <div className="flex flex-wrap gap-2">
+              {available.map((sport) => {
+                const Icon = sportIcon(sport);
+                return (
+                  <button
+                    key={sport}
+                    type="button"
+                    className={cn(chip(filters.sports.includes(sport)), 'inline-flex items-center gap-1.5')}
+                    onClick={() => toggleSport(sport)}
+                  >
+                    <Icon size={14} />
+                    {sportLabel(sport)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <p className="label">{t('parks.access')}</p>

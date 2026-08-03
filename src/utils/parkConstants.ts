@@ -15,13 +15,13 @@ import {
 } from 'lucide-react';
 import type { TranslationKey } from '@/context/i18n';
 import type {
+  CanonicalSport,
   ParkAccessType,
   ParkReportReason,
   ParkSource,
   ParkSurfaceType,
   ParkVerificationStatus,
   ParkVisibility,
-  SportType,
 } from '@/types/parks';
 
 // =====================================================================
@@ -29,7 +29,7 @@ import type {
 // gli enum incontrano le etichette: mai stringhe duplicate nei componenti.
 // =====================================================================
 
-export const SPORT_KEY: Record<SportType, TranslationKey> = {
+export const SPORT_KEY: Record<CanonicalSport, TranslationKey> = {
   calisthenics: 'sport.calisthenics',
   gym: 'sport.gym',
   running: 'sport.running',
@@ -47,7 +47,7 @@ export const SPORT_KEY: Record<SportType, TranslationKey> = {
 // Colore identificativo di ciascuno sport: tinge i marker sulla mappa e i
 // pallini di legenda nella barra dei filtri. Scelti scuri e distinti così
 // l'icona bianca e il bordo bianco restano leggibili sul pin.
-export const SPORT_COLOR: Record<SportType, string> = {
+export const SPORT_COLOR: Record<CanonicalSport, string> = {
   calisthenics: '#2563eb',
   gym: '#7c3aed',
   running: '#db2777',
@@ -63,7 +63,7 @@ export const SPORT_COLOR: Record<SportType, string> = {
 };
 
 // Icona rappresentativa di ciascuno sport, per la barra dei filtri.
-export const SPORT_ICON: Record<SportType, LucideIcon> = {
+export const SPORT_ICON: Record<CanonicalSport, LucideIcon> = {
   calisthenics: Dumbbell,
   gym: Building2,
   running: Footprints,

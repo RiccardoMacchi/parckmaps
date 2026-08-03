@@ -46,7 +46,8 @@ import { isSupabaseEnabled } from '@/services/supabase';
 import { locationService, LocationError, type UserPosition } from '@/services/parks/locationService';
 import type { MapViewport } from '@/services/parks/mapProvider';
 import { bboxContains, expandBBox, formatDistance, haversineM } from '@/utils/geo';
-import { primarySport, sportMarkerColor, sportMarkerIcon } from '@/utils/sportMarker';
+import { sportMarkerColor, sportMarkerIcon } from '@/utils/sportMarker';
+import { primarySport, sportLabel } from '@/utils/sports';
 import type { BBox, Park, SportType } from '@/types/parks';
 
 // =====================================================================
@@ -281,19 +282,40 @@ export const ParksPage: React.FC = () => {
     [userPosition]
   );
 
+  // Filtro sport client-side: un luogo passa se offre almeno uno degli sport
+  // selezionati (vuoto = tutti). La colonna `sports` è testo, già tradotta in
+  // SportType[] dal repository, quindi qui è un semplice confronto d'insieme.
+  const matchesSports = useCallback(
+    (park: Park): boolean =>
+      filters.sports.length === 0 ||
+      park.sportTypes.some((s) => filters.sports.includes(s)),
+    [filters.sports]
+  );
+
   const mapParks = useMemo(() => {
     let parks = bboxQuery.data ?? [];
+    parks = parks.filter(matchesSports);
     if (filters.onlyFavorites) parks = parks.filter((p) => favoriteSet.has(p.id));
     return parks;
-  }, [bboxQuery.data, filters.onlyFavorites, favoriteSet]);
+  }, [bboxQuery.data, matchesSports, filters.onlyFavorites, favoriteSet]);
+
+  // Catalogo sport DINAMICO: gli sport realmente presenti nei luoghi caricati
+  // (più quelli già selezionati, così i chip non spariscono filtrando).
+  const availableSports = useMemo(() => {
+    const set = new Set<SportType>(filters.sports);
+    for (const p of bboxQuery.data ?? []) for (const s of p.sportTypes) set.add(s);
+    for (const p of nearbyQuery.data?.parks ?? []) for (const s of p.sportTypes) set.add(s);
+    return Array.from(set).sort((a, b) => sportLabel(a).localeCompare(sportLabel(b)));
+  }, [bboxQuery.data, nearbyQuery.data, filters.sports]);
 
   const listParks = useMemo(() => {
     const base = userPosition && nearbyQuery.data ? nearbyQuery.data.parks : mapParks;
+    const filtered = base.filter(matchesSports);
     const parks = withDistance(
-      filters.onlyFavorites ? base.filter((p) => favoriteSet.has(p.id)) : base
+      filters.onlyFavorites ? filtered.filter((p) => favoriteSet.has(p.id)) : filtered
     );
     return [...parks].sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
-  }, [userPosition, nearbyQuery.data, mapParks, withDistance, filters.onlyFavorites, favoriteSet]);
+  }, [userPosition, nearbyQuery.data, mapParks, matchesSports, withDistance, filters.onlyFavorites, favoriteSet]);
 
   const markers = useMemo(
     () =>
@@ -319,6 +341,14 @@ export const ParksPage: React.FC = () => {
 
   const openWizard = () => {
     if (requireAuth()) setWizardOpen(true);
+  };
+
+  // Da un elemento dell'elenco: torna alla mappa, centra sul luogo e apre
+  // la sua card ancorata al pin (non esiste più la pagina di dettaglio).
+  const openOnMap = (park: Park) => {
+    setViewMode('map');
+    setSelectedId(park.id);
+    mapRef.current?.setCenter(park.latitude, park.longitude, 15);
   };
 
   // Luogo selezionato = card ancorata al pin. Se esce dai risultati (filtri
@@ -371,7 +401,11 @@ export const ParksPage: React.FC = () => {
       </div>
 
       <div className="pointer-events-auto">
-        <SportFilterBar selected={filters.sports} onChange={setSports} />
+        <SportFilterBar
+          available={availableSports}
+          selected={filters.sports}
+          onChange={setSports}
+        />
       </div>
     </div>
   );
@@ -398,8 +432,8 @@ export const ParksPage: React.FC = () => {
                     park={selectedPark}
                     favorite={favoriteSet.has(selectedPark.id)}
                     onToggleFavorite={onToggleFavorite}
-                    onOpenDetail={() => navigate(`/parks/${selectedPark.id}`)}
                     onClose={() => setSelectedId(null)}
+                    requireAuth={requireAuth}
                   />
                 ),
               }
@@ -571,7 +605,7 @@ export const ParksPage: React.FC = () => {
                     key={park.id}
                     park={park}
                     favorite={favoriteSet.has(park.id)}
-                    onOpen={(pid) => navigate(`/parks/${pid}`)}
+                    onOpen={() => openOnMap(park)}
                     onToggleFavorite={onToggleFavorite}
                   />
                 ))
@@ -585,6 +619,7 @@ export const ParksPage: React.FC = () => {
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         filters={filters}
+        available={availableSports}
         onChange={setFilters}
         onReset={resetFilters}
       />
@@ -593,7 +628,7 @@ export const ParksPage: React.FC = () => {
         <AddParkWizard
           open={wizardOpen}
           onClose={() => setWizardOpen(false)}
-          onCreated={(park) => navigate(`/parks/${park.id}`)}
+          onCreated={(park) => openOnMap(park)}
         />
       )}
     </div>

@@ -20,8 +20,9 @@ import type {
 // (signal), keepPreviousData per evitare flicker durante il pan.
 // =====================================================================
 
+// Il filtro sport è client-side: non entra nella chiave di cache del server.
 const filtersKey = (f: ParkFilters): string =>
-  JSON.stringify([f.sports.slice().sort(), f.accessType ?? '', f.lighting ?? '']);
+  JSON.stringify([f.accessType ?? '', f.lighting ?? '']);
 
 export function useParksInBBox(bbox: BBox | null, filters: ParkFilters) {
   return useQuery({

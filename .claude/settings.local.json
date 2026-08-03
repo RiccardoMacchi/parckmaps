@@ -26,7 +26,14 @@
       "PowerShell(npm test 2>$null | Select-Object -Last 5; npm run build 2>$null | Select-Object -Last 4; \"BUILD_EXIT=$LASTEXITCODE\")",
       "PowerShell(npm run build 2>$null | Select-Object -Last 6; \"BUILD_EXIT=$LASTEXITCODE\")",
       "PowerShell(npm test 2>$null | Select-Object -Last 5; npm run build 2>$null | Select-Object -Last 3; \"BUILD_EXIT=$LASTEXITCODE\")",
-      "PowerShell(npx tsc -b 2>$null; \"TSC=$LASTEXITCODE\"; npm run build 2>$null | Select-Object -Last 3; \"BUILD=$LASTEXITCODE\")"
+      "PowerShell(npx tsc -b 2>$null; \"TSC=$LASTEXITCODE\"; npm run build 2>$null | Select-Object -Last 3; \"BUILD=$LASTEXITCODE\")",
+      "PowerShell(npm test 2>$null | Select-Object -Last 5; npm run build 2>$null | Select-Object -Last 3; \"BUILD=$LASTEXITCODE\")",
+      "PowerShell(Add-Type -AssemblyName System.Drawing; foreach \\($f in 'icon-192.png','icon-512.png','apple-touch-icon.png','logo.png'\\) { $p = Join-Path 'public' $f; try { $img = [System.Drawing.Image]::FromFile\\(\\(Resolve-Path $p\\)\\); \"{0}: {1}x{2}\" -f $f,$img.Width,$img.Height; $img.Dispose\\(\\) } catch { \"$f : error\" } }; \"---favicon.svg---\"; Get-Content public\\\\favicon.svg)",
+      "PowerShell($env:VITE_SUPABASE_URL=$null; npm run build 2>&1 | Select-Object -Last 40)",
+      "PowerShell(& \"C:\\\\Users\\\\AsusV\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-AsusV-Desktop-progetti-apps-parckmaps\\\\70fe85be-8f34-409d-8413-8bf02dcfbae9\\\\scratchpad\\\\gen-icons.ps1\")",
+      "PowerShell(& \"C:\\\\Users\\\\AsusV\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-AsusV-Desktop-progetti-apps-parckmaps\\\\70fe85be-8f34-409d-8413-8bf02dcfbae9\\\\scratchpad\\\\optimize-placeholders.ps1\")",
+      "PowerShell(npm test 2>&1)",
+      "PowerShell(npm run lint 2>&1)"
     ]
   }
 }

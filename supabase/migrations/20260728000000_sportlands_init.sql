@@ -43,16 +43,10 @@ create table if not exists public.parks (
   external_source_type text,
   external_source_id   text,
   external_tags        jsonb,
-  -- Sport praticabili nel luogo: dimensione principale di filtro.
-  sport_types          text[] not null default array['calisthenics']::text[]
-                         check (
-                           cardinality(sport_types) >= 1
-                           and sport_types <@ array[
-                             'calisthenics', 'gym', 'running', 'cycling', 'swimming',
-                             'football', 'basketball', 'tennis', 'climbing', 'yoga',
-                             'hiking', 'other'
-                           ]::text[]
-                         ),
+  -- Sport praticabili nel luogo (testo libero, es. "swimming,tennis").
+  -- L'app lo interpreta in SportType[] via parseSports; il filtro per sport
+  -- è applicato lato client.
+  sports               text,
   verification_status  text not null default 'pending'
                          check (verification_status in ('pending', 'verified', 'rejected', 'archived')),
   visibility           text not null default 'public'
@@ -87,7 +81,6 @@ end $$;
 create index if not exists parks_location_gix on public.parks using gist (location);
 create index if not exists parks_visibility_idx on public.parks (visibility, verification_status);
 create index if not exists parks_created_by_idx on public.parks (created_by);
-create index if not exists parks_sport_types_gix on public.parks using gin (sport_types);
 
 drop trigger if exists trg_parks_touch on public.parks;
 create trigger trg_parks_touch
@@ -249,8 +242,7 @@ create or replace function public.parks_in_bbox(
   max_lng double precision,
   access_filter    text   default null,
   lighting_filter  boolean default null,
-  max_results      integer default 250,
-  sport_filter     text[] default null
+  max_results      integer default 250
 )
 returns table (park public.parks, distance_m double precision)
 language sql stable set search_path = public as $$
@@ -259,7 +251,6 @@ language sql stable set search_path = public as $$
   where p.location && st_makeenvelope(min_lng, min_lat, max_lng, max_lat, 4326)
     and (access_filter is null or p.access_type = access_filter)
     and (lighting_filter is null or p.lighting = lighting_filter)
-    and (sport_filter is null or p.sport_types && sport_filter)
   order by p.verification_status = 'verified' desc, p.updated_at desc
   limit least(greatest(max_results, 1), 500);
 $$;
@@ -270,8 +261,7 @@ create or replace function public.parks_nearby(
   radius_m double precision default 10000,
   access_filter    text   default null,
   lighting_filter  boolean default null,
-  max_results      integer default 100,
-  sport_filter     text[] default null
+  max_results      integer default 100
 )
 returns table (park public.parks, distance_m double precision)
 language sql stable set search_path = public as $$
@@ -282,7 +272,6 @@ language sql stable set search_path = public as $$
                    least(greatest(radius_m, 100), 300000))
     and (access_filter is null or p.access_type = access_filter)
     and (lighting_filter is null or p.lighting = lighting_filter)
-    and (sport_filter is null or p.sport_types && sport_filter)
   order by st_distance(p.location, st_setsrid(st_makepoint(in_lng, in_lat), 4326)::geography)
   limit least(greatest(max_results, 1), 300);
 $$;

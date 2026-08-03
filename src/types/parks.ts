@@ -5,9 +5,16 @@
 
 export type ParkSource = 'user' | 'openstreetmap' | 'google';
 
-// Tipo di sport praticabile in un luogo: dimensione principale con cui la
-// mappa viene filtrata. Un luogo può offrirne più di uno.
-export type SportType =
+// Sport praticabile in un luogo. È uno slug LIBERO derivato dalla colonna
+// `sports` del DB (testo, es. "calcio", "arti_marziali", "tennis_tavolo"):
+// il vocabolario non è chiuso, così l'app segue i dati senza modifiche.
+// Vedi utils/sports.ts per parsing, etichette, colori, icone e immagini.
+export type SportType = string;
+
+// Sottoinsieme "noto" di sport per cui l'app ha stile dedicato (colore,
+// icona, marker). Ogni slug libero viene ricondotto a uno di questi quando
+// possibile (vedi canonicalSport), altrimenti usa uno stile generico.
+export type CanonicalSport =
   | 'calisthenics'
   | 'gym'
   | 'running'
@@ -48,7 +55,10 @@ export type ParkReportStatus = 'open' | 'resolved' | 'dismissed';
 
 export type PhotoModerationStatus = 'pending' | 'approved' | 'rejected';
 
-export const SPORT_TYPES: SportType[] = [
+// Elenco degli sport "noti" (canonici). Non è più il catalogo chiuso
+// dell'app — quello è dinamico, ricavato dai dati (vedi utils/sports.ts
+// KNOWN_SPORTS per i suggerimenti in fase di inserimento).
+export const CANONICAL_SPORTS: CanonicalSport[] = [
   'calisthenics',
   'gym',
   'running',

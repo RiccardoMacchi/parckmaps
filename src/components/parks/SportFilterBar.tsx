@@ -1,18 +1,20 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
-import { SPORT_COLOR, SPORT_ICON, SPORT_KEY } from '@/utils/parkConstants';
-import { SPORT_TYPES } from '@/types/parks';
+import { sportColor, sportIcon, sportLabel } from '@/utils/sports';
 import { cn } from '@/utils/cn';
 import type { SportType } from '@/types/parks';
 
 // Barra orizzontale di chip per filtrare i luoghi per tipo di sport.
 // "Tutti" azzera la selezione; ogni chip è un toggle (selezione multipla).
+// L'elenco degli sport è DINAMICO: arriva da chi conosce i dati caricati
+// (vedi ParksPage), così si filtra solo per gli sport realmente presenti.
 export const SportFilterBar: React.FC<{
+  available: SportType[];
   selected: SportType[];
   onChange: (sports: SportType[]) => void;
   className?: string;
-}> = ({ selected, onChange, className }) => {
+}> = ({ available, selected, onChange, className }) => {
   const { t } = useTranslation();
 
   const toggle = (sport: SportType) => {
@@ -22,6 +24,9 @@ export const SportFilterBar: React.FC<{
         : [...selected, sport]
     );
   };
+
+  // Niente sport da mostrare: la barra si nasconde del tutto.
+  if (available.length === 0) return null;
 
   const chipBase =
     'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition';
@@ -47,8 +52,8 @@ export const SportFilterBar: React.FC<{
         {t('parks.allSports')}
       </button>
 
-      {SPORT_TYPES.map((sport) => {
-        const Icon = SPORT_ICON[sport];
+      {available.map((sport) => {
+        const Icon = sportIcon(sport);
         const active = selected.includes(sport);
         return (
           <button
@@ -62,8 +67,8 @@ export const SportFilterBar: React.FC<{
                 : 'border-slate-200 bg-white/90 text-slate-600 hover:bg-white dark:border-ink-700 dark:bg-ink-800/90 dark:text-slate-200'
             )}
           >
-            <Icon size={14} style={active ? undefined : { color: SPORT_COLOR[sport] }} />
-            {t(SPORT_KEY[sport])}
+            <Icon size={14} style={active ? undefined : { color: sportColor(sport) }} />
+            {sportLabel(sport)}
           </button>
         );
       })}

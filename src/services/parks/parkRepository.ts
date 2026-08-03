@@ -7,8 +7,8 @@ import type {
   ParkPhoto,
   ParkReportReason,
   ParkVerificationStatus,
-  SportType,
 } from '@/types/parks';
+import { parseSports, serializeSports } from '@/utils/sports';
 import { processParkPhoto } from './photoProcessing';
 
 // =====================================================================
@@ -45,7 +45,8 @@ interface ParkRow {
   external_source_type: string | null;
   external_source_id: string | null;
   external_tags: Record<string, string> | null;
-  sport_types: SportType[] | null;
+  // Sport in testo libero: interpretato in SportType[] via parseSports.
+  sports: string | null;
   verification_status: Park['verificationStatus'];
   visibility: Park['visibility'];
   access_type: Park['accessType'];
@@ -80,7 +81,7 @@ function mapPark(row: ParkRow, distanceM?: number | null): Park {
     externalSourceType: row.external_source_type ?? undefined,
     externalSourceId: row.external_source_id ?? undefined,
     externalTags: row.external_tags ?? undefined,
-    sportTypes: row.sport_types ?? [],
+    sportTypes: parseSports(row.sports),
     verificationStatus: row.verification_status,
     visibility: row.visibility,
     accessType: row.access_type ?? 'unknown',
@@ -108,8 +109,9 @@ function client() {
   return supabase;
 }
 
+// Il filtro sport è applicato lato client (vedi ParksPage): la colonna
+// `sports` è testo libero e il matching passa da parseSports.
 const filterParams = (filters: ParkFilters) => ({
-  sport_filter: filters.sports.length > 0 ? filters.sports : null,
   access_filter: filters.accessType ?? null,
   lighting_filter: filters.lighting ?? null,
 });
@@ -205,7 +207,7 @@ export class SupabaseParkRepository implements ParkRepository {
         visibility: draft.visibility,
         access_type: draft.accessType,
         surface_type: draft.surfaceType,
-        sport_types: draft.sportTypes.length > 0 ? draft.sportTypes : ['other'],
+        sports: serializeSports(draft.sportTypes),
         lighting: draft.lighting ?? null,
         opening_hours: draft.openingHours?.trim() || null,
         created_by: userId,
@@ -228,8 +230,7 @@ export class SupabaseParkRepository implements ParkRepository {
     if (draft.visibility !== undefined) patch.visibility = draft.visibility;
     if (draft.accessType !== undefined) patch.access_type = draft.accessType;
     if (draft.surfaceType !== undefined) patch.surface_type = draft.surfaceType;
-    if (draft.sportTypes !== undefined)
-      patch.sport_types = draft.sportTypes.length > 0 ? draft.sportTypes : ['other'];
+    if (draft.sportTypes !== undefined) patch.sports = serializeSports(draft.sportTypes);
     if (draft.lighting !== undefined) patch.lighting = draft.lighting ?? null;
     if (draft.openingHours !== undefined)
       patch.opening_hours = draft.openingHours?.trim() || null;

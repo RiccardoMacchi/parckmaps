@@ -9,9 +9,6 @@ import { AuthPage } from '@/pages/AuthPage';
 const ParksPage = React.lazy(() =>
   import('@/pages/ParksPage').then((m) => ({ default: m.ParksPage }))
 );
-const ParkDetailPage = React.lazy(() =>
-  import('@/pages/ParkDetailPage').then((m) => ({ default: m.ParkDetailPage }))
-);
 
 const lazyPage = (element: React.ReactNode) => (
   <React.Suspense fallback={null}>{element}</React.Suspense>
@@ -26,7 +23,6 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/parks" replace /> },
       { path: 'parks', element: lazyPage(<ParksPage />) },
-      { path: 'parks/:id', element: lazyPage(<ParkDetailPage />) },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <Navigate to="/parks" replace /> },
     ],

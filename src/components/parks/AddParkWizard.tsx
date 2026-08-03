@@ -13,17 +13,15 @@ import { locationService, LocationError } from '@/services/parks/locationService
 import { findLikelyDuplicates, type DuplicateCandidate } from '@/services/parks/dedup';
 import {
   ACCESS_KEY,
-  SPORT_ICON,
-  SPORT_KEY,
   SURFACE_KEY,
   VISIBILITY_HINT_KEY,
   VISIBILITY_KEY,
 } from '@/utils/parkConstants';
+import { KNOWN_SPORTS, sportIcon, sportLabel } from '@/utils/sports';
 import {
   ACCESS_TYPES,
   EMPTY_PARK_FILTERS,
   PARK_VISIBILITIES,
-  SPORT_TYPES,
   SURFACE_TYPES,
 } from '@/types/parks';
 import { formatDistance } from '@/utils/geo';
@@ -105,6 +103,13 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
     // Solo al mount del wizard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open]
+  );
+
+  // Chip sport da mostrare: i suggerimenti noti + eventuali slug già scelti
+  // (in modifica un luogo può avere sport fuori dai suggerimenti).
+  const sportOptions = useMemo(
+    () => Array.from(new Set([...sportTypes, ...KNOWN_SPORTS])),
+    [sportTypes]
   );
 
   const useMyPosition = async () => {
@@ -363,8 +368,8 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
           <div>
             <p className="label">{t('parks.sports')}</p>
             <div className="flex flex-wrap gap-2">
-              {SPORT_TYPES.map((sport) => {
-                const Icon = SPORT_ICON[sport];
+              {sportOptions.map((sport) => {
+                const Icon = sportIcon(sport);
                 return (
                   <button
                     key={sport}
@@ -379,7 +384,7 @@ export const AddParkWizard: React.FC<AddParkWizardProps> = ({
                     }
                   >
                     <Icon size={14} />
-                    {t(SPORT_KEY[sport])}
+                    {sportLabel(sport)}
                   </button>
                 );
               })}

@@ -3,6 +3,11 @@ dist
 *.local
 .DS_Store
 
+# Artefatti di build rigenerati da `tsc -b` (non vanno versionati)
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+
 # Local env
 .env
 .env.local

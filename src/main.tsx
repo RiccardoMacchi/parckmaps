@@ -14,11 +14,16 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 
-// Registrazione del service worker per la PWA (solo in produzione).
-if ('serviceWorker' in navigator) {
+// Registrazione del service worker per la PWA (solo in produzione: in dev
+// il SW causerebbe cache stantie sugli asset serviti da Vite). updateViaCache
+// 'none' impedisce al browser di mettere in cache sw.js, così gli
+// aggiornamenti vengono rilevati a ogni caricamento.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      /* registrazione non critica */
-    });
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .catch(() => {
+        /* registrazione non critica */
+      });
   });
 }
