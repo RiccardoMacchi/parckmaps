@@ -189,7 +189,7 @@ export const ParksPage: React.FC = () => {
   const [mapReady, setMapReady] = useState(false);
   const introMountRef = useRef(Date.now());
   const handleMapReady = useCallback(() => {
-    const wait = Math.max(0, 600 - (Date.now() - introMountRef.current));
+    const wait = Math.max(0, 1200 - (Date.now() - introMountRef.current));
     window.setTimeout(() => setMapReady(true), wait);
   }, []);
   useEffect(() => {

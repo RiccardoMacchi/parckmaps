@@ -103,7 +103,6 @@ const mapStyle = (): string | StyleSpecification =>
 
 // Parametri dell'intro a globo.
 const INTRO_GLOBE_ZOOM = 0.7;
-const INTRO_PAUSE_MS = 500;
 const INTRO_FLY_MS = 3600;
 const INTRO_SAFETY_MS = 20_000;
 // Attesa massima della destinazione asincrona (geolocalizzazione).
@@ -269,23 +268,18 @@ export class MapLibreMapProvider implements MapProvider {
           ),
         ])
       : Promise.resolve(null);
-    const startedAt = Date.now();
     void targetPromise.then((resolved) => {
       if (!this.introActive || !this.map) return;
       const target = resolved ?? fallback;
-      // Pausa minima sul globo anche se la destinazione arriva subito.
-      const delay = Math.max(0, INTRO_PAUSE_MS - (Date.now() - startedAt));
-      window.setTimeout(() => {
-        if (!this.introActive || !this.map) return;
-        this.map.once('moveend', () => this.endIntro());
-        this.map.flyTo({
-          center: [target.lng, target.lat],
-          zoom: target.zoom,
-          duration: INTRO_FLY_MS,
-          curve: 1.3,
-          essential: true,
-        });
-      }, delay);
+      // Nessuna pausa artificiale: appena la destinazione è nota, si vola.
+      this.map.once('moveend', () => this.endIntro());
+      this.map.flyTo({
+        center: [target.lng, target.lat],
+        zoom: target.zoom,
+        duration: INTRO_FLY_MS,
+        curve: 1.3,
+        essential: true,
+      });
     });
   }
 
