@@ -95,7 +95,17 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
       const offPopup = provider.onPopupClose(() => popupCloseCb.current?.());
       // Primo report del viewport per innescare il fetch iniziale.
       viewportCb.current?.(provider.getViewport());
+
+      // MapLibre misura il container al mount: se la dimensione si assesta
+      // dopo (altezza --app-height su iOS, pannello mostrato/nascosto, font
+      // caricati) il canvas resterebbe di dimensione errata — niente resize
+      // di finestra a correggerlo. Un ResizeObserver lo tiene al 100%.
+      const container = containerRef.current;
+      const ro = new ResizeObserver(() => provider.invalidateSize());
+      if (container) ro.observe(container);
+
       return () => {
+        ro.disconnect();
         offViewport();
         offMarker();
         offMap();

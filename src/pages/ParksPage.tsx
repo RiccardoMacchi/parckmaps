@@ -458,10 +458,15 @@ export const ParksPage: React.FC = () => {
         <div className="absolute inset-x-3 top-28 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/95 px-4 py-3 text-sm text-amber-700 shadow-lg backdrop-blur dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
           <div className="flex items-start gap-2">
             <WifiOff size={16} className="mt-0.5 shrink-0" />
-            <div>
+            <div className="min-w-0">
               <p>{t(isOffline ? 'parks.offline' : 'parks.loadError')}</p>
               {!isOffline && migrationMissing && (
                 <p className="mt-1 text-xs opacity-90">{t('parks.migrationHint')}</p>
+              )}
+              {/* Dettaglio tecnico dell'errore: aiuta a diagnosticare la
+                  configurazione del backend (RPC/schema/RLS mancanti). */}
+              {!isOffline && errorMessage && (
+                <p className="mt-1 break-words text-[11px] opacity-70">{errorMessage}</p>
               )}
             </div>
           </div>

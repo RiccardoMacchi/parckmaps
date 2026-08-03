@@ -235,6 +235,19 @@ create policy "park_admins_select_self" on public.park_admins
 -- =====================================================================
 -- RPC geospaziali (security invoker: la RLS resta applicata)
 -- =====================================================================
+-- Bonifica di eventuali overload obsoleti con `sport_filter text[]` (versioni
+-- precedenti di queste RPC): cambiando i parametri, `create or replace` NON
+-- li sostituisce ma ne crea di nuovi, rendendo la chiamata ambigua per
+-- PostgREST ("could not choose the best candidate function").
+drop function if exists public.parks_in_bbox(
+  double precision, double precision, double precision, double precision,
+  text, boolean, integer, text[]
+);
+drop function if exists public.parks_nearby(
+  double precision, double precision, double precision,
+  text, boolean, integer, text[]
+);
+
 create or replace function public.parks_in_bbox(
   min_lat double precision,
   min_lng double precision,
@@ -248,7 +261,12 @@ returns table (park public.parks, distance_m double precision)
 language sql stable set search_path = public as $$
   select p, null::double precision
   from public.parks p
-  where p.location && st_makeenvelope(min_lng, min_lat, max_lng, max_lat, 4326)
+  -- `location` è geography: il bbox va confrontato come geography (l'operatore
+  -- `geography && geometry` non esiste). st_intersects sfrutta l'indice GiST.
+  where st_intersects(
+          p.location,
+          st_makeenvelope(min_lng, min_lat, max_lng, max_lat, 4326)::geography
+        )
     and (access_filter is null or p.access_type = access_filter)
     and (lighting_filter is null or p.lighting = lighting_filter)
   order by p.verification_status = 'verified' desc, p.updated_at desc
