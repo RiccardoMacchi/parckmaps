@@ -26,6 +26,10 @@ for (const [path, url] of Object.entries(imageModules)) {
 // Fallback generico quando lo sport non ha (ancora) un'immagine dedicata.
 const FALLBACK_URL = imagesByName['placeholder'] ?? '';
 
+// Immagine generica multi-sport (placeholder.jpg): usata dove non ha senso
+// un'immagine legata a un singolo sport (es. la card di un luogo multi-sport).
+export const genericPlaceholderUrl = FALLBACK_URL;
+
 export const sportPlaceholderUrl = (sport: SportType): string =>
   imagesByName[sportImageName(sport)] || FALLBACK_URL;
 

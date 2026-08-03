@@ -97,6 +97,15 @@ export function useFavoriteParkIds() {
   });
 }
 
+// Luoghi preferiti con dettagli completi (pagina profilo).
+export function useFavoriteParks() {
+  return useQuery({
+    queryKey: ['parks', 'favorites', 'full'],
+    staleTime: 60_000,
+    queryFn: () => parkRepository.listFavoriteParks(),
+  });
+}
+
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
   return useMutation({

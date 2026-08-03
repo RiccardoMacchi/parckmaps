@@ -22,9 +22,10 @@ export interface MapMarkerData {
   longitude: number;
   verified: boolean;
   favorite: boolean;
-  // Aspetto per tipo di sport: colore del pin e icona (SVG) al centro.
-  color?: string;
-  iconHtml?: string;
+  // Sport praticabili nel luogo: fino a 4 icone (SVG) con relativo colore.
+  // Con un solo sport il pin è la classica goccia colorata; con più sport
+  // diventa una "pill" con le icone affiancate.
+  sports: { iconHtml: string; color: string }[];
 }
 
 export interface MapViewport {
@@ -65,6 +66,8 @@ export interface MapProvider {
   // dalla UI (React vi porta dentro il proprio contenuto). null = chiudi.
   setPopup(data: { lat: number; lng: number; element: HTMLElement } | null): void;
   onPopupClose(cb: () => void): () => void;
+  // Notifica quando lo stile della mappa è caricato (mappa pronta a disegnare).
+  onReady(cb: () => void): () => void;
   invalidateSize(): void;
 }
 
@@ -114,8 +117,7 @@ type ClusterProps = {
   markerId: string;
   verified: boolean;
   favorite: boolean;
-  color: string;
-  iconHtml: string;
+  sports: { iconHtml: string; color: string }[];
 };
 
 // I marker sono elementi DOM: MapLibre applica il proprio transform al
@@ -126,11 +128,30 @@ const markerElement = (html: string): HTMLDivElement => {
   return el;
 };
 
-const parkMarkerHtml = (props: ClusterProps) =>
-  `<div class="park-marker${props.verified ? ' park-marker--verified' : ''}${
-    props.favorite ? ' park-marker--favorite' : ''
-  }" style="--marker-color:${props.color}">` +
-  `<span class="park-marker__icon">${props.iconHtml}</span></div>`;
+const parkMarkerHtml = (props: ClusterProps) => {
+  const sports = props.sports.length
+    ? props.sports.slice(0, 4)
+    : [{ iconHtml: '', color: '#64748b' }];
+
+  // Un solo sport: goccia colorata classica con icona bianca al centro.
+  if (sports.length === 1) {
+    const s = sports[0];
+    const cls =
+      (props.verified ? ' park-marker--verified' : '') +
+      (props.favorite ? ' park-marker--favorite' : '');
+    return (
+      `<div class="park-marker${cls}" style="--marker-color:${s.color}">` +
+      `<span class="park-marker__icon">${s.iconHtml}</span></div>`
+    );
+  }
+
+  // Più sport: "pill" con le icone affiancate, ciascuna nel colore dello sport.
+  const icons = sports
+    .map((s) => `<span class="park-pill__icon" style="color:${s.color}">${s.iconHtml}</span>`)
+    .join('');
+  const cls = props.favorite ? ' park-pill--favorite' : '';
+  return `<div class="park-pill${cls}">${icons}<span class="park-pill__tip"></span></div>`;
+};
 
 // Poligono approssimato di un cerchio in metri (per il raggio di
 // accuratezza GPS): MapLibre non ha un equivalente di L.circle.
@@ -176,6 +197,7 @@ export class MapLibreMapProvider implements MapProvider {
   private introTimer: number | null = null;
   private markerClickCbs = new Set<(id: string) => void>();
   private viewportCbs = new Set<(viewport: MapViewport) => void>();
+  private readyCbs = new Set<() => void>();
 
   mount(container: HTMLElement, options: MapProviderOptions): void {
     this.container = container;
@@ -208,6 +230,7 @@ export class MapLibreMapProvider implements MapProvider {
         'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
       });
       this.applyAccuracyCircle();
+      this.readyCbs.forEach((cb) => cb());
       if (this.introActive) this.runIntro(options);
     });
 
@@ -325,6 +348,7 @@ export class MapLibreMapProvider implements MapProvider {
     this.map = null;
     this.markerClickCbs.clear();
     this.viewportCbs.clear();
+    this.readyCbs.clear();
   }
 
   setMarkers(markers: MapMarkerData[]): void {
@@ -337,8 +361,7 @@ export class MapLibreMapProvider implements MapProvider {
           markerId: m.id,
           verified: m.verified,
           favorite: m.favorite,
-          color: m.color ?? '#64748b',
-          iconHtml: m.iconHtml ?? '',
+          sports: m.sports.length ? m.sports : [{ iconHtml: '', color: '#64748b' }],
         },
       }))
     );
@@ -490,6 +513,16 @@ export class MapLibreMapProvider implements MapProvider {
   onPopupClose(cb: () => void): () => void {
     this.popupCloseCbs.add(cb);
     return () => this.popupCloseCbs.delete(cb);
+  }
+
+  onReady(cb: () => void): () => void {
+    // Se lo stile è già pronto, notifica subito (sottoscrizione tardiva).
+    if (this.styleReady) {
+      cb();
+      return () => {};
+    }
+    this.readyCbs.add(cb);
+    return () => this.readyCbs.delete(cb);
   }
 
   setCenter(lat: number, lng: number, zoom?: number): void {

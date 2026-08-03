@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Sun, Moon, Languages, Keyboard, Info, Cloud, HardDrive } from 'lucide-react';
+import { ArrowLeft, Sun, Moon, Languages, Info, Cloud, HardDrive } from 'lucide-react';
 import { Card, Badge, Button } from '@/components/ui/Primitives';
 import { Logo, Wordmark } from '@/components/ui/Logo';
 import { isSupabaseEnabled } from '@/services/supabase';
@@ -8,12 +8,6 @@ import { useUIStore } from '@/store/uiStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import type { Language } from '@/types';
-
-const shortcuts: Array<{ keys: string; it: string; en: string }> = [
-  { keys: 'G P', it: 'Vai alla mappa', en: 'Go to the map' },
-  { keys: 'G S', it: 'Vai a Impostazioni', en: 'Go to Settings' },
-  { keys: 'T', it: 'Cambia tema', en: 'Toggle theme' },
-];
 
 export const SettingsPage: React.FC = () => {
   const { t, language } = useTranslation();
@@ -87,28 +81,6 @@ export const SettingsPage: React.FC = () => {
                 >
                   <Languages size={16} /> {lng === 'it' ? 'Italiano' : 'English'}
                 </button>
-              ))}
-            </div>
-          </Card>
-
-          {/* Scorciatoie */}
-          <Card>
-            <h3 className="mb-4 flex items-center gap-2 font-display font-semibold">
-              <Keyboard size={18} /> {t('settings.shortcuts')}
-            </h3>
-            <div className="space-y-1.5">
-              {shortcuts.map((s) => (
-                <div
-                  key={s.keys}
-                  className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm"
-                >
-                  <span className="text-slate-600 dark:text-slate-300">
-                    {language === 'it' ? s.it : s.en}
-                  </span>
-                  <kbd className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-500 dark:border-ink-600 dark:bg-ink-900/50">
-                    {s.keys}
-                  </kbd>
-                </div>
               ))}
             </div>
           </Card>

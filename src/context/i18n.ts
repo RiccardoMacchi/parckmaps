@@ -6,6 +6,13 @@ export const translations = {
     'app.name': 'SportLands',
     'nav.parks': 'Luoghi',
     'nav.settings': 'Impostazioni',
+    'nav.profile': 'Profilo',
+
+    'profile.title': 'Il tuo profilo',
+    'profile.memberSince': 'Iscritto da',
+    'profile.favorites': 'Luoghi preferiti',
+    'profile.noFavorites': 'Non hai ancora salvato luoghi preferiti.',
+    'profile.noFavoritesHint': 'Tocca il cuore su un luogo per ritrovarlo qui.',
 
     'common.add': 'Aggiungi',
     'common.edit': 'Modifica',
@@ -183,6 +190,13 @@ export const translations = {
     'app.name': 'SportLands',
     'nav.parks': 'Places',
     'nav.settings': 'Settings',
+    'nav.profile': 'Profile',
+
+    'profile.title': 'Your profile',
+    'profile.memberSince': 'Member since',
+    'profile.favorites': 'Favorite places',
+    'profile.noFavorites': "You haven't saved any favorite places yet.",
+    'profile.noFavoritesHint': 'Tap the heart on a place to find it here.',
 
     'common.add': 'Add',
     'common.edit': 'Edit',

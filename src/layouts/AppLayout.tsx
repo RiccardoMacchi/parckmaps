@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 
 // L'app è full-screen ovunque, coerente con la home a mappa: nessuna
 // sidebar, topbar o bottom nav. La navigazione (mappa ⇄ impostazioni,
@@ -8,7 +7,6 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 export const AppLayout: React.FC = () => {
   const location = useLocation();
   const mainRef = useRef<HTMLDivElement>(null);
-  useKeyboardShortcuts();
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });

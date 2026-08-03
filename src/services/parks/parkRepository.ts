@@ -129,6 +129,7 @@ export interface ParkRepository {
   createPark(draft: ParkDraft): Promise<Park>;
   updatePark(id: string, draft: Partial<ParkDraft>): Promise<void>;
   listFavoriteIds(): Promise<string[]>;
+  listFavoriteParks(): Promise<Park[]>;
   addFavorite(parkId: string): Promise<void>;
   removeFavorite(parkId: string): Promise<void>;
   listPhotos(parkId: string): Promise<ParkPhoto[]>;
@@ -245,6 +246,18 @@ export class SupabaseParkRepository implements ParkRepository {
     const { data, error } = await client().from('park_favorites').select('park_id');
     if (error) throw new Error(error.message);
     return (data as Array<{ park_id: string }>).map((r) => r.park_id);
+  }
+
+  // Luoghi preferiti con i dettagli completi (per la pagina profilo).
+  // Due passi (id → righe parks) per non dipendere dal rilevamento della
+  // relazione FK lato PostgREST.
+  async listFavoriteParks(): Promise<Park[]> {
+    const db = client();
+    const ids = await this.listFavoriteIds();
+    if (ids.length === 0) return [];
+    const { data, error } = await db.from('parks').select('*').in('id', ids);
+    if (error) throw new Error(error.message);
+    return (data as ParkRow[]).map((row) => mapPark(row));
   }
 
   async addFavorite(parkId: string): Promise<void> {

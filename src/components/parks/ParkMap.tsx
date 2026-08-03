@@ -40,6 +40,8 @@ interface ParkMapProps {
   onViewportChange?: (viewport: MapViewport) => void;
   onMarkerClick?: (id: string) => void;
   onMapClick?: (lat: number, lng: number) => void;
+  // Chiamata quando lo stile della mappa è caricato (per nascondere il loader).
+  onReady?: () => void;
   className?: string;
 }
 
@@ -57,6 +59,7 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
       onViewportChange,
       onMarkerClick,
       onMapClick,
+      onReady,
       className,
     },
     ref
@@ -73,10 +76,12 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
     const markerCb = useRef(onMarkerClick);
     const mapClickCb = useRef(onMapClick);
     const popupCloseCb = useRef(onPopupClose);
+    const readyCb = useRef(onReady);
     viewportCb.current = onViewportChange;
     markerCb.current = onMarkerClick;
     mapClickCb.current = onMapClick;
     popupCloseCb.current = onPopupClose;
+    readyCb.current = onReady;
 
     useEffect(() => {
       if (!containerRef.current) return;
@@ -93,6 +98,7 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
       const offMarker = provider.onMarkerClick((id) => markerCb.current?.(id));
       const offMap = provider.onMapClick((lat, lng) => mapClickCb.current?.(lat, lng));
       const offPopup = provider.onPopupClose(() => popupCloseCb.current?.());
+      const offReady = provider.onReady(() => readyCb.current?.());
       // Primo report del viewport per innescare il fetch iniziale.
       viewportCb.current?.(provider.getViewport());
 
@@ -110,6 +116,7 @@ export const ParkMap = forwardRef<ParkMapHandle, ParkMapProps>(
         offMarker();
         offMap();
         offPopup();
+        offReady();
         provider.destroy();
         providerRef.current = null;
       };

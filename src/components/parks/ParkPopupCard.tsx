@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Heart, Navigation, ImagePlus, Flag, X, MapPin, Loader2 } from 'lucide-react';
-import { PlaceholderImage } from './PlaceholderImage';
+import { genericPlaceholderUrl } from './PlaceholderImage';
 import { SportChips, VerificationBadge } from './ParkBadges';
 import { ReportParkDialog } from './ReportParkDialog';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -63,9 +63,12 @@ export const ParkPopupCard: React.FC<{
             className="h-24 w-full object-cover"
           />
         ) : (
-          <PlaceholderImage
-            sportTypes={park.sportTypes}
+          // Card multi-sport: immagine generica (placeholder.jpg); i singoli
+          // sport sono comunque elencati sotto e mostrati come icone sul pin.
+          <img
+            src={genericPlaceholderUrl}
             alt={park.name}
+            loading="lazy"
             className="h-24 w-full object-cover"
           />
         )}
@@ -90,7 +93,8 @@ export const ParkPopupCard: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <SportChips sports={park.sportTypes} max={2} />
+          {/* Tutti gli sport praticabili, scritti per esteso. */}
+          <SportChips sports={park.sportTypes} />
           <VerificationBadge status={park.verificationStatus} />
           {park.distanceM !== undefined && (
             <span className="text-xs font-semibold text-brand">

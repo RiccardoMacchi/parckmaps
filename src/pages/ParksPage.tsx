@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Crosshair,
@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { Badge, Button, EmptyState, Skeleton } from '@/components/ui/Primitives';
+import { Logo, Wordmark } from '@/components/ui/Logo';
 import { ParkMap, type ParkMapHandle } from '@/components/parks/ParkMap';
 import { ParkSearchBar } from '@/components/parks/ParkSearchBar';
 import { ParkListItem } from '@/components/parks/ParkListItem';
@@ -47,7 +48,7 @@ import { locationService, LocationError, type UserPosition } from '@/services/pa
 import type { MapViewport } from '@/services/parks/mapProvider';
 import { bboxContains, expandBBox, formatDistance, haversineM } from '@/utils/geo';
 import { sportMarkerColor, sportMarkerIcon } from '@/utils/sportMarker';
-import { primarySport, sportLabel } from '@/utils/sports';
+import { sportLabel } from '@/utils/sports';
 import type { BBox, Park, SportType } from '@/types/parks';
 
 // =====================================================================
@@ -91,10 +92,16 @@ const MapMenu: React.FC = () => {
               className="card-elevated absolute right-0 z-20 mt-2 w-56 p-2"
             >
               {user && (
-                <div className="border-b border-slate-100 px-3 py-2 dark:border-ink-700">
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    navigate('/profile');
+                  }}
+                  className="w-full border-b border-slate-100 px-3 py-2 text-left transition hover:bg-slate-100 dark:border-ink-700 dark:hover:bg-ink-800"
+                >
                   <p className="truncate text-sm font-semibold">{user.name}</p>
                   {user.email && <p className="truncate text-xs text-slate-400">{user.email}</p>}
-                </div>
+                </button>
               )}
               <button
                 className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-ink-800"
@@ -176,6 +183,21 @@ export const ParksPage: React.FC = () => {
     globeIntroShown = true;
   }, []);
 
+  // Loader iniziale con il logo: copre il primo caricamento della mappa e
+  // sparisce quando lo stile è pronto (min 600ms per non lampeggiare, con un
+  // tetto di sicurezza offline), rivelando poi l'animazione del globo.
+  const [mapReady, setMapReady] = useState(false);
+  const introMountRef = useRef(Date.now());
+  const handleMapReady = useCallback(() => {
+    const wait = Math.max(0, 600 - (Date.now() - introMountRef.current));
+    window.setTimeout(() => setMapReady(true), wait);
+  }, []);
+  useEffect(() => {
+    const t = window.setTimeout(() => setMapReady(true), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
+  const showIntroLoader = playIntro && !mapReady;
+
   // Primo punto dell'intro: la posizione dell'utente. Il globo attende
   // la geolocalizzazione (entro il tetto del provider); permesso negato
   // o lento → si atterra sull'ultima area salvata, senza toast.
@@ -203,6 +225,24 @@ export const ParksPage: React.FC = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Arrivo dalla pagina profilo su un preferito: centra la mappa sul luogo
+  // e lo seleziona (la card compare appena il luogo rientra nei risultati).
+  const location = useLocation();
+  const focusHandledRef = useRef(false);
+  useEffect(() => {
+    if (focusHandledRef.current) return;
+    const st = location.state as
+      | { focusParkId?: string; lat?: number; lng?: number }
+      | null;
+    if (st?.focusParkId && typeof st.lat === 'number' && typeof st.lng === 'number') {
+      focusHandledRef.current = true;
+      setViewMode('map');
+      setSelectedId(st.focusParkId);
+      const { lat, lng } = st;
+      requestAnimationFrame(() => mapRef.current?.setCenter(lat, lng, 15));
+    }
+  }, [location.state, setViewMode]);
 
   // Le query girano solo con il backend configurato: senza Supabase la
   // mappa resta comunque navigabile (il mappamondo è il fulcro dell'app).
@@ -319,18 +359,17 @@ export const ParksPage: React.FC = () => {
 
   const markers = useMemo(
     () =>
-      mapParks.map((p) => {
-        const sport = primarySport(p.sportTypes);
-        return {
-          id: p.id,
-          latitude: p.latitude,
-          longitude: p.longitude,
-          verified: p.verificationStatus === 'verified',
-          favorite: favoriteSet.has(p.id),
-          color: sportMarkerColor(sport),
-          iconHtml: sportMarkerIcon(sport),
-        };
-      }),
+      mapParks.map((p) => ({
+        id: p.id,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        verified: p.verificationStatus === 'verified',
+        favorite: favoriteSet.has(p.id),
+        // Fino a 4 sport sul pin (icona + colore per ciascuno).
+        sports: (p.sportTypes.length ? p.sportTypes : ['other'])
+          .slice(0, 4)
+          .map((s) => ({ iconHtml: sportMarkerIcon(s), color: sportMarkerColor(s) })),
+      })),
     [mapParks, favoriteSet]
   );
 
@@ -420,6 +459,7 @@ export const ParksPage: React.FC = () => {
         introTarget={playIntro ? introTarget : undefined}
         markers={markers}
         userPosition={userPosition}
+        onReady={handleMapReady}
         onViewportChange={onViewportChange}
         onMarkerClick={(id) => setSelectedId(id)}
         popup={
@@ -636,6 +676,26 @@ export const ParksPage: React.FC = () => {
           onCreated={(park) => openOnMap(park)}
         />
       )}
+
+      {/* Loader iniziale con logo: sopra la mappa finché lo stile non è pronto,
+          poi sfuma rivelando l'animazione del globo. */}
+      <AnimatePresence>
+        {showIntroLoader && (
+          <motion.div
+            key="intro-loader"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="absolute inset-0 z-40 grid place-items-center bg-slate-50 dark:bg-ink"
+          >
+            <div className="flex flex-col items-center gap-3">
+              <Logo size={64} className="rounded-2xl" />
+              <Wordmark />
+              <Loader2 size={18} className="mt-1 animate-spin text-brand" />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
