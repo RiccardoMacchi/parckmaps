@@ -106,6 +106,20 @@ export function useFavoriteParks() {
   });
 }
 
+// Catalogo globale degli sport nel DB, per i filtri (indipendente dal
+// viewport). Cambia di rado → cache lunga. Non ritenta: se il backend non è
+// pronto, i filtri usano comunque il fallback locale (sport dei luoghi caricati).
+export function useSportCatalog(enabled: boolean) {
+  return useQuery({
+    queryKey: ['parks', 'sportCatalog'],
+    enabled,
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
+    retry: false,
+    queryFn: () => parkRepository.listSportCatalog(),
+  });
+}
+
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
   return useMutation({

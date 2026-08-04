@@ -41,6 +41,7 @@ import {
   useFavoriteParkIds,
   useNearbyParks,
   useParksInBBox,
+  useSportCatalog,
   useToggleFavorite,
 } from '@/hooks/useParks';
 import { isSupabaseEnabled } from '@/services/supabase';
@@ -339,14 +340,18 @@ export const ParksPage: React.FC = () => {
     return parks;
   }, [bboxQuery.data, matchesSports, filters.onlyFavorites, favoriteSet]);
 
-  // Catalogo sport DINAMICO: gli sport realmente presenti nei luoghi caricati
-  // (più quelli già selezionati, così i chip non spariscono filtrando).
+  // Catalogo sport dei FILTRI: GLOBALE dal DB (tutti gli slug presenti,
+  // ovunque siano), così ogni sport è filtrabile anche se fuori dall'area
+  // visibile. Vi si uniscono gli sport dei luoghi caricati (fallback se il
+  // catalogo non è ancora disponibile) e quelli già selezionati.
+  const { data: sportCatalog = [] } = useSportCatalog(isSupabaseEnabled);
   const availableSports = useMemo(() => {
-    const set = new Set<SportType>(filters.sports);
+    const set = new Set<SportType>(sportCatalog);
+    for (const s of filters.sports) set.add(s);
     for (const p of bboxQuery.data ?? []) for (const s of p.sportTypes) set.add(s);
     for (const p of nearbyQuery.data?.parks ?? []) for (const s of p.sportTypes) set.add(s);
     return Array.from(set).sort((a, b) => sportLabel(a).localeCompare(sportLabel(b)));
-  }, [bboxQuery.data, nearbyQuery.data, filters.sports]);
+  }, [sportCatalog, bboxQuery.data, nearbyQuery.data, filters.sports]);
 
   const listParks = useMemo(() => {
     const base = userPosition && nearbyQuery.data ? nearbyQuery.data.parks : mapParks;

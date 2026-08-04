@@ -294,6 +294,20 @@ language sql stable set search_path = public as $$
   limit least(greatest(max_results, 1), 300);
 $$;
 
+-- Catalogo GLOBALE degli sport: token distinti della colonna `sports` (testo
+-- libero, separatori , ; / |) su TUTTI i luoghi leggibili (RLS applicata, è
+-- security invoker). Serve a popolare i filtri con ogni sport presente nel DB,
+-- non solo quelli dell'area visibile. La normalizzazione fine (accenti, spazi
+-- → _) avviene lato client con lo stesso parser dei luoghi.
+create or replace function public.parks_sport_catalog()
+returns table (sport text)
+language sql stable set search_path = public as $$
+  select distinct trim(both from tok) as sport
+  from public.parks p
+  cross join lateral regexp_split_to_table(coalesce(p.sports, ''), '[;,/|]') as tok
+  where trim(both from tok) <> '';
+$$;
+
 -- Moderazione: cambio stato di verifica (solo admin).
 create or replace function public.admin_verify_park(target_park_id uuid, new_status text)
 returns void

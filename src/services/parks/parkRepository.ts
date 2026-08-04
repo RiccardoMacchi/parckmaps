@@ -7,8 +7,9 @@ import type {
   ParkPhoto,
   ParkReportReason,
   ParkVerificationStatus,
+  SportType,
 } from '@/types/parks';
-import { parseSports, serializeSports } from '@/utils/sports';
+import { parseSports, serializeSports, toSportSlug } from '@/utils/sports';
 import { processParkPhoto } from './photoProcessing';
 
 // =====================================================================
@@ -130,6 +131,7 @@ export interface ParkRepository {
   updatePark(id: string, draft: Partial<ParkDraft>): Promise<void>;
   listFavoriteIds(): Promise<string[]>;
   listFavoriteParks(): Promise<Park[]>;
+  listSportCatalog(): Promise<SportType[]>;
   addFavorite(parkId: string): Promise<void>;
   removeFavorite(parkId: string): Promise<void>;
   listPhotos(parkId: string): Promise<ParkPhoto[]>;
@@ -246,6 +248,36 @@ export class SupabaseParkRepository implements ParkRepository {
     const { data, error } = await client().from('park_favorites').select('park_id');
     if (error) throw new Error(error.message);
     return (data as Array<{ park_id: string }>).map((r) => r.park_id);
+  }
+
+  // Catalogo GLOBALE degli sport presenti nel DB (per i filtri): tutti gli
+  // slug distinti, indipendenti dall'area visibile sulla mappa. Preferisce
+  // l'RPC (estrazione lato DB, scala coi dati); se non è ancora presente,
+  // ripiega leggendo la sola colonna `sports` e normalizzando lato client.
+  async listSportCatalog(): Promise<SportType[]> {
+    const db = client();
+    const slugs = new Set<SportType>();
+
+    const rpc = await db.rpc('parks_sport_catalog');
+    if (!rpc.error && Array.isArray(rpc.data)) {
+      for (const row of rpc.data as Array<{ sport: string | null }>) {
+        const slug = toSportSlug(row.sport ?? '');
+        if (slug) slugs.add(slug);
+      }
+      return Array.from(slugs);
+    }
+
+    // Fallback senza RPC: legge la colonna sports (fino al limite PostgREST)
+    // e la interpreta con lo stesso parser dei luoghi.
+    const { data, error } = await db
+      .from('parks')
+      .select('sports')
+      .not('sports', 'is', null);
+    if (error) throw new Error(error.message);
+    for (const row of data as Array<{ sports: string | null }>) {
+      for (const slug of parseSports(row.sports)) slugs.add(slug);
+    }
+    return Array.from(slugs);
   }
 
   // Luoghi preferiti con i dettagli completi (per la pagina profilo).
