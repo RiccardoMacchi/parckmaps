@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Heart, Navigation, ImagePlus, Flag, X, MapPin, Loader2 } from 'lucide-react';
-import { genericPlaceholderUrl } from './PlaceholderImage';
+import { PlaceholderImage } from './PlaceholderImage';
 import { SportChips, VerificationBadge } from './ParkBadges';
 import { ReportParkDialog } from './ReportParkDialog';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -63,12 +63,12 @@ export const ParkPopupCard: React.FC<{
             className="h-24 w-full object-cover"
           />
         ) : (
-          // Card multi-sport: immagine generica (placeholder.jpg); i singoli
-          // sport sono comunque elencati sotto e mostrati come icone sul pin.
-          <img
-            src={genericPlaceholderUrl}
+          // Nessuna foto: immagine illustrativa in base allo sport principale
+          // del luogo (es. sci.jpg per una pista da sci), con fallback generico
+          // gestito da PlaceholderImage se lo sport non ha un'immagine dedicata.
+          <PlaceholderImage
+            sportTypes={park.sportTypes}
             alt={park.name}
-            loading="lazy"
             className="h-24 w-full object-cover"
           />
         )}

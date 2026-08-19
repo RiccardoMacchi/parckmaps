@@ -1,4 +1,5 @@
 import { canonicalSport, sportColor } from '@/utils/sports';
+import { SPORT_GLYPH_INNER } from '@/utils/sportGlyphs';
 import type { CanonicalSport, SportType } from '@/types/parks';
 
 // =====================================================================
@@ -71,9 +72,15 @@ const SPORT_MARKER_SVG: Record<CanonicalSport, string> = Object.fromEntries(
   (Object.keys(SPORT_ICON_INNER) as CanonicalSport[]).map((s) => [s, svg(SPORT_ICON_INNER[s])])
 ) as Record<CanonicalSport, string>;
 
-// Marker per uno slug qualsiasi: se lo sport è "noto" usa l'icona dedicata,
-// altrimenti ripiega sull'icona generica (coppa) — sempre un pin valido.
+// Cache dei marker con icona dedicata per slug (calcolati una sola volta).
+const glyphMarkerSvg: Record<string, string> = {};
+
+// Marker per uno slug qualsiasi: prima l'icona dedicata allo slug (sci, golf,
+// rugby…), poi quella canonica (calcio, tennis…) e infine la coppa generica —
+// sempre un pin valido.
 export const sportMarkerIcon = (sport: SportType): string => {
+  const glyph = SPORT_GLYPH_INNER[sport];
+  if (glyph) return (glyphMarkerSvg[sport] ??= svg(glyph));
   const canon = canonicalSport(sport);
   return SPORT_MARKER_SVG[canon ?? 'other'];
 };

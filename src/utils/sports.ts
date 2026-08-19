@@ -1,6 +1,8 @@
-import { Trophy, type LucideIcon } from 'lucide-react';
+import React from 'react';
+import { Trophy } from 'lucide-react';
 import type { CanonicalSport, SportType } from '@/types/parks';
 import { SPORT_COLOR, SPORT_ICON } from '@/utils/parkConstants';
+import { SPORT_GLYPH_INNER } from '@/utils/sportGlyphs';
 
 // =====================================================================
 // Vocabolario sport dell'app — SINGOLA fonte di verità.
@@ -134,7 +136,54 @@ export function sportColor(slug: SportType): string {
   return GENERIC_PALETTE[hashSlug(slug) % GENERIC_PALETTE.length];
 }
 
-export function sportIcon(slug: SportType): LucideIcon {
+// Le icone degli sport sono usate come <Icon size={n} style={…} />, sia le
+// lucide sia i glifi dedicati: un tipo comune compatibile con entrambe.
+export type SportIconComponent = React.ComponentType<{
+  size?: number | string;
+  color?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  strokeWidth?: number | string;
+}>;
+
+// Costruisce (una sola volta per slug) un componente icona dallo stile lucide
+// a partire dal contenuto interno SVG del glifo dedicato allo sport.
+const glyphCache = new Map<string, SportIconComponent>();
+function glyphIcon(slug: string, inner: string): SportIconComponent {
+  const cached = glyphCache.get(slug);
+  if (cached) return cached;
+  const Icon: SportIconComponent = ({
+    size = 24,
+    color = 'currentColor',
+    strokeWidth = 2,
+    className,
+    style,
+  }) =>
+    React.createElement('svg', {
+      xmlns: 'http://www.w3.org/2000/svg',
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: color,
+      strokeWidth,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': true,
+      className,
+      style,
+      dangerouslySetInnerHTML: { __html: inner },
+    });
+  Icon.displayName = `SportGlyph(${slug})`;
+  glyphCache.set(slug, Icon);
+  return Icon;
+}
+
+// Icona dello sport: prima il glifo dedicato allo slug (sci, golf, rugby…),
+// poi l'icona lucide canonica (calcio, tennis…) e infine la coppa generica.
+export function sportIcon(slug: SportType): SportIconComponent {
+  const inner = SPORT_GLYPH_INNER[slug];
+  if (inner) return glyphIcon(slug, inner);
   const canon = canonicalSport(slug);
   return canon ? SPORT_ICON[canon] : Trophy;
 }
